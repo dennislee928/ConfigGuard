@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "Apache-2.0"
+repository = "https://github.com/dennislee928/ConfigGuard"
+rust-version = "1.88"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+print_stdout = "allow"
+unwrap_used = "warn"
+
+[workspace.dependencies]
+configguard-domain = { path = "crates/configguard-domain", version = "0.1.0" }
+configguard-parser = { path = "crates/configguard-parser", version = "0.1.0" }
+configguard-analysis = { path = "crates/configguard-analysis", version = "0.1.0" }
+configguard-intelligence = { path = "crates/configguard-intelligence", version = "0.1.0" }
+configguard-remediation = { path = "crates/configguard-remediation", version = "0.1.0" }
+configguard-verification = { path = "crates/configguard-verification", version = "0.1.0" }
+configguard-adapters = { path = "crates/configguard-adapters", version = "0.1.0" }
+configguard-core = { path = "crates/configguard-core", version = "0.1.0" }
+configguard-lsp = { path = "crates/configguard-lsp", version = "0.1.0" }
+
+anyhow = "1"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+secrecy = "0.10"
+zeroize = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+hmac = "0.12"
+hex = "0.4"
+getrandom = "0.3"
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+proptest = "1"
+insta = { version = "1", features = ["json", "yaml"] }
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

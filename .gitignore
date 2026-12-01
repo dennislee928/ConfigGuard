@@ -1,0 +1,15 @@
+.ignore/
+*ignore/
+*.ignore/
+/target/
+**/node_modules/
+extensions/vscode/out/
+extensions/vscode/dist/
+extensions/vscode/server/
+*.vsix
+*.sarif
+.DS_Store
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+.configguard/
