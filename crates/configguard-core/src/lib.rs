@@ -5,6 +5,7 @@
 pub mod capabilities {
     pub use configguard_domain::capability::*;
 }
+pub mod intelligence;
 pub mod logging;
 pub mod reporting;
 pub mod run;

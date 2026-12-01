@@ -1,0 +1,9 @@
+{
+  "must_report": [
+    { "subject": "ORBIT_MASTER_PASSWORD", "file": "compose.yaml" },
+    { "subject": "ORBIT_AUTH_ENABLED", "file": "compose.yaml" },
+    { "subject": "ORBIT_CACHE_SECRET", "file": "compose.yaml" },
+    { "subject": "ORBIT_DB_PASSWORD", "file": "compose.yaml" },
+    { "subject": "ORBIT_ADMIN_TOKEN", "file": "compose.yaml" }
+  ]
+}

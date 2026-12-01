@@ -8,8 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use configguard_domain::{
-    EvidenceRef, EvidenceStatus, Finding, FindingId, FingerprintKey, RemediationEligibility,
-    SecretValue, Severity, SourceSpan,
+    CredentialContract, CredentialRole, DefaultCredentialState, DefaultStrength, EvidenceRef,
+    EvidenceStatus, Finding, FindingId, FingerprintKey, RemediationEligibility, SecretValue,
+    SecurityPredicate, Severity, SourceSpan,
 };
 use configguard_parser::project::ResolvedProject;
 use configguard_parser::{
@@ -32,6 +33,19 @@ pub struct AnalysisInput<'a> {
     pub projects: &'a [ResolvedProject],
     pub graph: &'a SecretGraph,
     pub key: &'a FingerprintKey,
+    /// Credential contracts of service images (from image intelligence).
+    pub contracts: &'a [ServiceContract],
+}
+
+/// A credential contract attached to a Compose service.
+#[derive(Debug, Clone)]
+pub struct ServiceContract {
+    /// `ProjectSpec::id()` of the project.
+    pub project: String,
+    pub service: String,
+    pub contract: CredentialContract,
+    /// Human-readable source (e.g. `build context ./api`, `registry`, `local docker`).
+    pub source: String,
 }
 
 struct FileInfo {
@@ -104,6 +118,7 @@ pub fn detect(input: AnalysisInput<'_>) -> Vec<Finding> {
     }
     ctx.check_reuse();
     ctx.check_ineffective();
+    ctx.check_contracts();
     ctx.finish()
 }
 
@@ -648,12 +663,206 @@ impl Ctx<'_> {
         }
     }
 
+    fn check_contracts(&mut self) {
+        let input = self.input;
+        for sc in input.contracts {
+            let Some(svc) = input
+                .projects
+                .iter()
+                .filter(|p| p.spec.id() == sc.project)
+                .find_map(|p| p.effective.services.get(&sc.service))
+            else {
+                continue;
+            };
+            let Some(svc_span) = svc.definitions.first().cloned() else {
+                continue;
+            };
+            let c = &sc.contract;
+            let image = c.subject.reference.clone();
+            let sets = |v: &str| {
+                svc.environment.contains_key(v)
+                    || svc.environment.contains_key(&format!("{v}_FILE"))
+            };
+            // Secrets the service sets that the analyzed entrypoint never mentions.
+            let entry_analyzed = c.claims.iter().any(|cl| {
+                cl.predicate == SecurityPredicate::ConsumesEnvironmentVariable
+                    && cl.status == EvidenceStatus::StaticVerified
+            });
+            if entry_analyzed {
+                for (name, ev) in &svc.environment {
+                    if classify_key(name).is_none() || c.binding(name).is_some() {
+                        continue;
+                    }
+                    let consumed: Vec<String> = c
+                        .credentials
+                        .iter()
+                        .filter(|b| {
+                            matches!(
+                                b.role,
+                                CredentialRole::Password
+                                    | CredentialRole::Token
+                                    | CredentialRole::Key
+                            )
+                        })
+                        .map(|b| format!("`{}`", b.id))
+                        .collect();
+                    let hint = if consumed.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" It reads {} instead.", consumed.join(", "))
+                    };
+                    self.push(
+                        &rules::INEFFECTIVE_FOR_IMAGE,
+                        &ev.key_span,
+                        name,
+                        Severity::Medium,
+                        EvidenceStatus::Inferred,
+                        format!(
+                            "Service `{}` sets `{name}`, but the entrypoint of `{image}` never references it (the final binary was not analyzed).{hint}",
+                            svc.name
+                        ),
+                        vec![EvidenceRef::rule(rules::INEFFECTIVE_FOR_IMAGE.id, format!("contract of {image} ({})", sc.source))],
+                        vec![svc.name.clone()],
+                        RemediationEligibility::ManualReview,
+                    );
+                }
+            }
+            for b in &c.credentials {
+                let v = b.id.as_str();
+                match b.role {
+                    CredentialRole::Username | CredentialRole::Unknown => continue,
+                    CredentialRole::AuthToggle => {
+                        if let Some(cl) = c.claim(SecurityPredicate::AllowsAnonymousAccess, Some(v))
+                            && cl.holds
+                            && cl.status.is_confirmed()
+                            && !sets(v)
+                        {
+                            let mut evidence = cl.evidence.clone();
+                            evidence.push(EvidenceRef::rule(
+                                rules::AUTH_DISABLED.id,
+                                format!("{} ({})", image, sc.source),
+                            ));
+                            self.push(
+                                &rules::AUTH_DISABLED,
+                                &svc_span,
+                                v,
+                                Severity::High,
+                                cl.status,
+                                format!("Service `{}` does not set `{v}`; image `{image}` then starts without authentication.", svc.name),
+                                evidence,
+                                vec![svc.name.clone()],
+                                RemediationEligibility::Assisted,
+                            );
+                        }
+                        continue;
+                    }
+                    _ => {}
+                }
+                let consumes = c.claim(SecurityPredicate::ConsumesEnvironmentVariable, Some(v));
+                let not_consumed =
+                    consumes.is_some_and(|cl| !cl.holds && cl.status != EvidenceStatus::Unknown);
+                let file_hint = if c
+                    .claim(SecurityPredicate::SupportsFileBasedSecret, Some(v))
+                    .is_some_and(|cl| cl.holds)
+                {
+                    format!(" The image supports `{v}_FILE`, so a Compose secret can be used.")
+                } else {
+                    String::new()
+                };
+                if !sets(v) {
+                    let DefaultCredentialState::Present {
+                        strength, origin, ..
+                    } = &b.default
+                    else {
+                        continue;
+                    };
+                    if *strength == DefaultStrength::Empty || not_consumed {
+                        continue;
+                    }
+                    let Some(cl) = c
+                        .claim(SecurityPredicate::HasDefaultCredential, Some(v))
+                        .filter(|cl| cl.holds)
+                    else {
+                        continue;
+                    };
+                    let (sev, label) = match strength {
+                        DefaultStrength::WellKnown => (Severity::High, "well-known"),
+                        DefaultStrength::Weak => (Severity::High, "weak"),
+                        _ => (Severity::Medium, "image-baked"),
+                    };
+                    let mut evidence = cl.evidence.clone();
+                    evidence.push(EvidenceRef::rule(
+                        rules::IMAGE_DEFAULT.id,
+                        format!("contract of {image} ({})", sc.source),
+                    ));
+                    self.push(
+                        &rules::IMAGE_DEFAULT,
+                        &svc_span,
+                        v,
+                        sev,
+                        cl.status,
+                        format!(
+                            "Service `{}` does not set `{v}`; image `{image}` falls back to a {label} default ({origin}).{file_hint}",
+                            svc.name
+                        ),
+                        evidence,
+                        vec![svc.name.clone()],
+                        RemediationEligibility::AutoFix,
+                    );
+                    continue;
+                }
+                let Some(ev) = svc.environment.get(v) else {
+                    continue;
+                };
+                if not_consumed && let Some(cl) = consumes {
+                    let mut evidence = cl.evidence.clone();
+                    evidence.push(EvidenceRef::rule(
+                        rules::INEFFECTIVE_FOR_IMAGE.id,
+                        format!("entrypoint of {image} never reads `{v}`"),
+                    ));
+                    self.push(
+                        &rules::INEFFECTIVE_FOR_IMAGE,
+                        &ev.key_span,
+                        v,
+                        Severity::Medium,
+                        cl.status,
+                        format!("Service `{}` sets `{v}`, but the entrypoint of `{image}` never reads it.", svc.name),
+                        evidence,
+                        vec![svc.name.clone()],
+                        RemediationEligibility::ManualReview,
+                    );
+                }
+                if let Some(cl) = c
+                    .claim(SecurityPredicate::LeaksCredentialToProcessArgs, Some(v))
+                    .filter(|cl| cl.holds)
+                {
+                    self.push(
+                        &rules::PROCESS_ARGS,
+                        &ev.key_span,
+                        v,
+                        Severity::Medium,
+                        cl.status,
+                        format!("Image `{image}` passes `{v}` to its server as a command-line argument.{file_hint}"),
+                        cl.evidence.clone(),
+                        vec![svc.name.clone()],
+                        RemediationEligibility::ManualReview,
+                    );
+                }
+            }
+        }
+    }
+
     fn finish(mut self) -> Vec<Finding> {
         // Escalate credential-quality / auth findings for services published on all interfaces.
         for f in &mut self.findings {
             let escalate = matches!(
                 f.rule_id.as_str(),
-                "CG-CRED-002" | "CG-CRED-003" | "CG-AUTH-001" | "CG-AUTH-002" | "CG-CRED-004"
+                "CG-CRED-002"
+                    | "CG-CRED-003"
+                    | "CG-AUTH-001"
+                    | "CG-AUTH-002"
+                    | "CG-CRED-004"
+                    | "CG-IMG-001"
             );
             if !escalate || f.severity < Severity::High {
                 continue;
@@ -675,8 +884,8 @@ impl Ctx<'_> {
                 ));
             }
         }
-        // De-duplicate by (rule, location).
-        let mut seen: BTreeMap<(String, String, usize, usize), usize> = BTreeMap::new();
+        // De-duplicate by (rule, location, subject).
+        let mut seen: BTreeMap<(String, String, usize, usize, String), usize> = BTreeMap::new();
         let mut out: Vec<Finding> = vec![];
         for f in self.findings {
             let key = (
@@ -684,6 +893,7 @@ impl Ctx<'_> {
                 f.span.file.clone(),
                 f.span.byte_range.start,
                 f.span.byte_range.end,
+                f.subject.clone(),
             );
             match seen.get(&key) {
                 Some(&i) => {

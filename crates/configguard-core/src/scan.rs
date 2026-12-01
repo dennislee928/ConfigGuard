@@ -75,6 +75,7 @@ pub fn analyze(ctx: &RunContext, ws: &Workspace) -> Vec<Finding> {
         projects: &ws.projects,
         graph: &ws.graph,
         key: &ctx.fingerprint_key,
+        contracts: &ws.contracts,
     })
 }
 

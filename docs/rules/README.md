@@ -15,3 +15,5 @@
 | [CG-EXPO-001](CG-EXPO-001.md) | Secret passed through build ARG/ENV | high |
 | [CG-EXPO-002](CG-EXPO-002.md) | Secret passed as a command-line argument | high |
 | [CG-CI-001](CG-CI-001.md) | Hardcoded secret in CI configuration | high |
+| [CG-IMG-001](CG-IMG-001.md) | Image default credential in effect | high |
+| [CG-IMG-002](CG-IMG-002.md) | Secret not consumed by the service image | medium |

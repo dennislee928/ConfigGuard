@@ -1,0 +1,8 @@
+services:
+  vault:
+    build: ./svc
+    ports:
+      - "8200:8200"
+    environment:
+      ORBIT_ADMIN_TOKEN: ${ORBIT_ADMIN_TOKEN:?set ORBIT_ADMIN_TOKEN}
+      ORBIT_DB_PASSWORD: ${ORBIT_DB_PASSWORD:?set ORBIT_DB_PASSWORD}

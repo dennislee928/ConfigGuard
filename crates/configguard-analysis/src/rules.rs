@@ -155,6 +155,26 @@ pub const CI_HARDCODED: RuleMeta = RuleMeta {
     tags: &["security", "secrets", "ci", "CWE-798"],
 };
 
+pub const IMAGE_DEFAULT: RuleMeta = RuleMeta {
+    id: "CG-IMG-001",
+    name: "image-default-credential-in-effect",
+    title: "Image default credential in effect",
+    description: "The service image ships a default value (image ENV or entrypoint fallback) for a credential the service does not override, so every deployment of this image shares the same credential.",
+    recommendation: "Set the credential explicitly for this service from a secret (prefer the image's `*_FILE` variant with Compose secrets when supported).",
+    default_severity: Severity::High,
+    tags: &["security", "secrets", "containers", "CWE-1392"],
+};
+
+pub const INEFFECTIVE_FOR_IMAGE: RuleMeta = RuleMeta {
+    id: "CG-IMG-002",
+    name: "secret-not-consumed-by-image",
+    title: "Secret not consumed by the service image",
+    description: "The service sets a credential variable that the image's entrypoint never reads. The service may silently run with a different (possibly default) credential.",
+    recommendation: "Use the variable names the image actually reads (see `configguard image contract`), or remove the unused secret.",
+    default_severity: Severity::Medium,
+    tags: &["security", "secrets", "containers"],
+};
+
 /// All rules, in catalog order.
 pub const ALL: &[RuleMeta] = &[
     HARDCODED,
@@ -170,6 +190,8 @@ pub const ALL: &[RuleMeta] = &[
     BUILD_EXPOSURE,
     PROCESS_ARGS,
     CI_HARDCODED,
+    IMAGE_DEFAULT,
+    INEFFECTIVE_FOR_IMAGE,
 ];
 
 pub fn by_id(id: &str) -> Option<&'static RuleMeta> {

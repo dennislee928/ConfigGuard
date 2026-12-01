@@ -26,6 +26,8 @@ pub struct LoadOptions {
     /// Shell environment used for Compose interpolation. Empty by default so
     /// results are deterministic and real local secrets are not pulled in.
     pub shell_env: BTreeMap<String, String>,
+    /// Image intelligence settings.
+    pub intelligence: crate::intelligence::IntelligenceOptions,
 }
 
 #[derive(Debug)]
@@ -36,6 +38,10 @@ pub struct Workspace {
     pub projects: Vec<ResolvedProject>,
     pub graph: SecretGraph,
     pub skipped: Vec<(String, SkipReason)>,
+    /// Credential contracts of service images.
+    pub contracts: Vec<configguard_analysis::ServiceContract>,
+    /// Non-fatal intelligence problems (unreachable registry, etc.).
+    pub warnings: Vec<String>,
 }
 
 /// Values of an entry that must never appear in output: credential-keyed
@@ -95,6 +101,13 @@ impl Workspace {
             nodes = graph.graph.node_count(),
             "workspace loaded"
         );
+        let (contracts, warnings) = crate::intelligence::collect_contracts(
+            &ctx.gate,
+            &ws.root,
+            &parsed,
+            &projects,
+            &opts.intelligence,
+        );
         Ok(Workspace {
             root: ws.root,
             files: ws.files,
@@ -102,6 +115,8 @@ impl Workspace {
             projects,
             graph,
             skipped: ws.skipped,
+            contracts,
+            warnings,
         })
     }
 

@@ -551,6 +551,7 @@ dependencies = [
  "configguard-adapters",
  "configguard-analysis",
  "configguard-domain",
+ "configguard-intelligence",
  "configguard-parser",
  "getrandom 0.4.3",
  "insta",
