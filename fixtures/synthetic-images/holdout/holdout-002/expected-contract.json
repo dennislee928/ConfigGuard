@@ -1,0 +1,17 @@
+{
+  "subject": "cg-synth/holdout-002:test",
+  "credentials": [
+    {
+      "variable": "ZEPHYR_PASSWORD",
+      "kind": "password",
+      "default": null
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "ZEPHYR_PASSWORD"
+    }
+  ],
+  "mechanism": "required"
+}

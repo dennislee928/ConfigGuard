@@ -1,0 +1,26 @@
+{
+  "subject": "cg-synth/dev-004:test",
+  "credentials": [
+    {
+      "variable": "LUMEN_QUILL_AUTH_KEY",
+      "kind": "password",
+      "default": null
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "allows_anonymous_access",
+      "variable": "LUMEN_QUILL_AUTH_ENABLED",
+      "default": "false"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "LUMEN_QUILL_AUTH_KEY"
+    },
+    {
+      "predicate": "leaks_credential_to_process_args",
+      "variable": "LUMEN_QUILL_AUTH_KEY"
+    }
+  ],
+  "mechanism": "auth_toggle"
+}

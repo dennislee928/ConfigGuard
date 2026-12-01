@@ -1,0 +1,17 @@
+{
+  "subject": "cg-synth/holdout-008:test",
+  "credentials": [
+    {
+      "variable": "KESTREL_PASS",
+      "kind": "password",
+      "default": null
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "KESTREL_PASS"
+    }
+  ],
+  "mechanism": "required"
+}

@@ -1,0 +1,25 @@
+{
+  "subject": "cg-synth/holdout-007:test",
+  "credentials": [
+    {
+      "variable": "QUILL_CORE_PASSWORD",
+      "kind": "password",
+      "default": "password"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_default_credential",
+      "variable": "QUILL_CORE_PASSWORD"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "QUILL_CORE_PASSWORD"
+    },
+    {
+      "predicate": "leaks_credential_to_process_args",
+      "variable": "QUILL_CORE_PASSWORD"
+    }
+  ],
+  "mechanism": "dockerfile_env"
+}

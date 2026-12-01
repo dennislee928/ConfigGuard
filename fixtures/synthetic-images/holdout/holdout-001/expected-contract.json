@@ -1,0 +1,25 @@
+{
+  "subject": "cg-synth/holdout-001:test",
+  "credentials": [
+    {
+      "variable": "APP_ACCESS_KEY",
+      "kind": "password",
+      "default": "secret"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_default_credential",
+      "variable": "APP_ACCESS_KEY"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "APP_ACCESS_KEY"
+    },
+    {
+      "predicate": "leaks_credential_to_process_args",
+      "variable": "APP_ACCESS_KEY"
+    }
+  ],
+  "mechanism": "dockerfile_env"
+}

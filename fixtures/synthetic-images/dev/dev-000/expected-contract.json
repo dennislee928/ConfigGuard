@@ -1,0 +1,30 @@
+{
+  "subject": "cg-synth/dev-000:test",
+  "credentials": [
+    {
+      "variable": "LUMEN_PASSWORD",
+      "kind": "password",
+      "default": "changeme"
+    },
+    {
+      "variable": "LUMEN_ADMIN_USER",
+      "kind": "username",
+      "default": "root"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_unsafe_fallback",
+      "variable": "LUMEN_PASSWORD"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "LUMEN_PASSWORD"
+    },
+    {
+      "predicate": "has_default_credential",
+      "variable": "LUMEN_PASSWORD"
+    }
+  ],
+  "mechanism": "fallback"
+}

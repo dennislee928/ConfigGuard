@@ -1,0 +1,26 @@
+{
+  "subject": "cg-synth/dev-010:test",
+  "credentials": [
+    {
+      "variable": "QUILL_PASS",
+      "kind": "password",
+      "default": null
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "allows_anonymous_access",
+      "variable": "QUILL_AUTH_ENABLED",
+      "default": "false"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "QUILL_PASS"
+    },
+    {
+      "predicate": "leaks_credential_to_process_args",
+      "variable": "QUILL_PASS"
+    }
+  ],
+  "mechanism": "auth_toggle"
+}

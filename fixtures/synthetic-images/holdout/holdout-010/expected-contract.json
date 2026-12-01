@@ -1,0 +1,26 @@
+{
+  "subject": "cg-synth/holdout-010:test",
+  "credentials": [
+    {
+      "variable": "SVC_APP_AUTH_KEY",
+      "kind": "password",
+      "default": null
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "allows_anonymous_access",
+      "variable": "SVC_APP_AUTH_ENABLED",
+      "default": "false"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "SVC_APP_AUTH_KEY"
+    },
+    {
+      "predicate": "leaks_credential_to_process_args",
+      "variable": "SVC_APP_AUTH_KEY"
+    }
+  ],
+  "mechanism": "auth_toggle"
+}

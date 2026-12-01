@@ -1,0 +1,22 @@
+{
+  "subject": "cg-synth/dev-009:test",
+  "credentials": [
+    {
+      "variable": "NODE_SVC_ACCESS_KEY",
+      "kind": "password",
+      "default": null,
+      "file_variant": "NODE_SVC_ACCESS_KEY_FILE"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "supports_file_based_secret",
+      "variable": "NODE_SVC_ACCESS_KEY"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "NODE_SVC_ACCESS_KEY"
+    }
+  ],
+  "mechanism": "file_secret"
+}

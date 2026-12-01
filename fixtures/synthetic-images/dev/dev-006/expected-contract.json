@@ -1,0 +1,30 @@
+{
+  "subject": "cg-synth/dev-006:test",
+  "credentials": [
+    {
+      "variable": "ORBIT_KESTREL_PASSWORD",
+      "kind": "password",
+      "default": "123456"
+    },
+    {
+      "variable": "ORBIT_KESTREL_USERNAME",
+      "kind": "username",
+      "default": "root"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_unsafe_fallback",
+      "variable": "ORBIT_KESTREL_PASSWORD"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "ORBIT_KESTREL_PASSWORD"
+    },
+    {
+      "predicate": "has_default_credential",
+      "variable": "ORBIT_KESTREL_PASSWORD"
+    }
+  ],
+  "mechanism": "fallback"
+}

@@ -1,0 +1,22 @@
+{
+  "subject": "cg-synth/holdout-003:test",
+  "credentials": [
+    {
+      "variable": "APP_SECRET",
+      "kind": "password",
+      "default": null,
+      "file_variant": "APP_SECRET_FILE"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "supports_file_based_secret",
+      "variable": "APP_SECRET"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "APP_SECRET"
+    }
+  ],
+  "mechanism": "file_secret"
+}

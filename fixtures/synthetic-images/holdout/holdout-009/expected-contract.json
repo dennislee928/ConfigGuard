@@ -1,0 +1,22 @@
+{
+  "subject": "cg-synth/holdout-009:test",
+  "credentials": [
+    {
+      "variable": "KESTREL_AUTH_KEY",
+      "kind": "password",
+      "default": null,
+      "file_variant": "KESTREL_AUTH_KEY_FILE"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "supports_file_based_secret",
+      "variable": "KESTREL_AUTH_KEY"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "KESTREL_AUTH_KEY"
+    }
+  ],
+  "mechanism": "file_secret"
+}

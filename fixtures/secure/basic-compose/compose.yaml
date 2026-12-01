@@ -1,0 +1,18 @@
+services:
+  database:
+    image: custom/db:latest
+    environment:
+      DB_USER: app
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+
+  backend:
+    image: example/backend:1.4
+    environment:
+      DB_HOST: database
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+    secrets: [db_password]
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt

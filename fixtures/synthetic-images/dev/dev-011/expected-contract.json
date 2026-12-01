@@ -1,0 +1,18 @@
+{
+  "subject": "cg-synth/dev-011:test",
+  "credentials": [
+    {
+      "variable": "ORBIT_LUMEN_PASS",
+      "kind": "password",
+      "default": ""
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "ORBIT_LUMEN_PASS",
+      "negated": true
+    }
+  ],
+  "mechanism": "unused"
+}

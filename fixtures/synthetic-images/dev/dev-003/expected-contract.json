@@ -1,0 +1,22 @@
+{
+  "subject": "cg-synth/dev-003:test",
+  "credentials": [
+    {
+      "variable": "KESTREL_PASS",
+      "kind": "password",
+      "default": null,
+      "file_variant": "KESTREL_PASS_FILE"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "supports_file_based_secret",
+      "variable": "KESTREL_PASS"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "KESTREL_PASS"
+    }
+  ],
+  "mechanism": "file_secret"
+}

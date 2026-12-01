@@ -1,0 +1,30 @@
+{
+  "subject": "cg-synth/holdout-006:test",
+  "credentials": [
+    {
+      "variable": "ZEPHYR_SECRET",
+      "kind": "password",
+      "default": "secret"
+    },
+    {
+      "variable": "ZEPHYR_LOGIN",
+      "kind": "username",
+      "default": "root"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_unsafe_fallback",
+      "variable": "ZEPHYR_SECRET"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "ZEPHYR_SECRET"
+    },
+    {
+      "predicate": "has_default_credential",
+      "variable": "ZEPHYR_SECRET"
+    }
+  ],
+  "mechanism": "fallback"
+}

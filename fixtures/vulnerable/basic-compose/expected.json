@@ -1,0 +1,11 @@
+{
+  "must_report": [
+    { "subject": "DB_PASSWORD", "file": "compose.yaml" },
+    { "subject": "DATABASE_URL", "file": "compose.yaml" },
+    { "subject": "JWT_SECRET", "file": "compose.yaml" },
+    { "subject": "API_TOKEN", "file": ".env" },
+    { "subject": "NPM_TOKEN", "file": "Dockerfile" },
+    { "subject": "ADMIN_PASSWORD", "file": "Dockerfile" },
+    { "subject": "--requirepass", "file": "compose.yaml" }
+  ]
+}

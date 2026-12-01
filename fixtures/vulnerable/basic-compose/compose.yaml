@@ -1,0 +1,22 @@
+services:
+  database:
+    image: custom/db:latest
+    environment:
+      DB_USER: admin
+      DB_PASSWORD: admin123
+    ports:
+      - "5432:5432"
+
+  backend:
+    image: example/backend:1.4
+    environment:
+      DATABASE_URL: postgres://admin:admin123@database:5432/app
+      JWT_SECRET: ${JWT_SECRET:-changeme}
+      API_TOKEN: ${API_TOKEN}
+    env_file:
+      - .env
+    depends_on: [database]
+
+  cache:
+    image: example/cache:7
+    command: ["cache-server", "--requirepass", "password"]

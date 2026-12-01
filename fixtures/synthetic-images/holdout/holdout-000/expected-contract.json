@@ -1,0 +1,30 @@
+{
+  "subject": "cg-synth/holdout-000:test",
+  "credentials": [
+    {
+      "variable": "QUILL_VANTA_PASSWD",
+      "kind": "password",
+      "default": "password"
+    },
+    {
+      "variable": "QUILL_VANTA_USERNAME",
+      "kind": "username",
+      "default": "root"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_unsafe_fallback",
+      "variable": "QUILL_VANTA_PASSWD"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "QUILL_VANTA_PASSWD"
+    },
+    {
+      "predicate": "has_default_credential",
+      "variable": "QUILL_VANTA_PASSWD"
+    }
+  ],
+  "mechanism": "fallback"
+}

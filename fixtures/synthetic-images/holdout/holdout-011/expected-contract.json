@@ -1,0 +1,18 @@
+{
+  "subject": "cg-synth/holdout-011:test",
+  "credentials": [
+    {
+      "variable": "APP_PASS",
+      "kind": "password",
+      "default": ""
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "APP_PASS",
+      "negated": true
+    }
+  ],
+  "mechanism": "unused"
+}

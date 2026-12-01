@@ -1,0 +1,17 @@
+{
+  "subject": "cg-synth/dev-008:test",
+  "credentials": [
+    {
+      "variable": "VANTA_SECRET",
+      "kind": "password",
+      "default": null
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "VANTA_SECRET"
+    }
+  ],
+  "mechanism": "required"
+}

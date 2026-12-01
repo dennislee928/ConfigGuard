@@ -1,0 +1,25 @@
+{
+  "subject": "cg-synth/dev-001:test",
+  "credentials": [
+    {
+      "variable": "APP_PASS",
+      "kind": "password",
+      "default": "admin"
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "has_default_credential",
+      "variable": "APP_PASS"
+    },
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "APP_PASS"
+    },
+    {
+      "predicate": "leaks_credential_to_process_args",
+      "variable": "APP_PASS"
+    }
+  ],
+  "mechanism": "dockerfile_env"
+}

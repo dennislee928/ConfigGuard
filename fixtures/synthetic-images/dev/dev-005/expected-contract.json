@@ -1,0 +1,18 @@
+{
+  "subject": "cg-synth/dev-005:test",
+  "credentials": [
+    {
+      "variable": "KESTREL_SECRET",
+      "kind": "password",
+      "default": ""
+    }
+  ],
+  "claims": [
+    {
+      "predicate": "consumes_environment_variable",
+      "variable": "KESTREL_SECRET",
+      "negated": true
+    }
+  ],
+  "mechanism": "unused"
+}
