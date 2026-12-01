@@ -2,6 +2,9 @@
 # Runs the scan, writes SARIF + a job summary and exposes outputs.
 set -uo pipefail
 
+PY="$(command -v python3 || command -v python || true)"
+if [ -z "$PY" ]; then echo "::error::python is required on the runner"; exit 3; fi
+
 out_dir="${RUNNER_TEMP:-/tmp}/configguard"
 mkdir -p "$out_dir"
 sarif="$out_dir/configguard.sarif"
@@ -19,7 +22,7 @@ configguard scan "${CG_PATH:-.}" --non-interactive --fail-on never "${intel[@]}"
 # Code scanning resolves SARIF paths from the repository root: prefix them with
 # the scanned directory when it is not the root.
 if [ -f "$sarif" ]; then
-  python3 - "$sarif" "${CG_PATH:-.}" "${GITHUB_WORKSPACE:-$PWD}" <<'PY'
+  "$PY" - "$sarif" "${CG_PATH:-.}" "${GITHUB_WORKSPACE:-$PWD}" <<'PY'
 import json, os, sys
 sarif, path, ws = sys.argv[1], sys.argv[2], sys.argv[3]
 base = os.path.abspath(path)
@@ -40,10 +43,10 @@ fi
 
 count=0
 if [ -f "$json" ]; then
-  count="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["summary"]["total"])' "$json" 2>/dev/null || echo 0)"
+  count="$("$PY" -c 'import json,sys; print(json.load(open(sys.argv[1]))["summary"]["total"])' "$json" 2>/dev/null || echo 0)"
   {
     echo "## ConfigGuard"
-    python3 - "$json" <<'PY'
+    "$PY" - "$json" <<'PY'
 import json, sys
 r = json.load(open(sys.argv[1]))
 s = r["summary"]

@@ -15,7 +15,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            bin: target/debug/configguard
+          - os: macos-latest
+            bin: target/debug/configguard
+          - os: windows-latest
+            bin: target/debug/configguard.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +34,7 @@ jobs:
         uses: ./integrations/github-action
         with:
           path: fixtures/vulnerable/basic-compose
-          binary: target/debug/configguard
+          binary: ${{ matrix.bin }}
           upload-sarif: "false"
           args: --exclude expected.json
       - name: Check outputs
@@ -38,11 +44,12 @@ jobs:
           test "${{ steps.vulnerable.outcome }}" = "failure"
           test "${{ steps.vulnerable.outputs.exit-code }}" = "1"
           test "${{ steps.vulnerable.outputs.findings-count }}" -gt 0
-          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['version']=='2.1.0'; assert d['runs'][0]['results']; assert d['runs'][0]['results'][0]['locations'][0]['physicalLocation']['artifactLocation']['uri'].startswith('fixtures/vulnerable/basic-compose/')" "${{ steps.vulnerable.outputs.sarif-file }}"
+          PY="$(command -v python3 || command -v python)"
+          "$PY" -c "import json,sys; d=json.load(open(sys.argv[1])); assert d['version']=='2.1.0'; assert d['runs'][0]['results']; assert d['runs'][0]['results'][0]['locations'][0]['physicalLocation']['artifactLocation']['uri'].startswith('fixtures/vulnerable/basic-compose/')" "${{ steps.vulnerable.outputs.sarif-file }}"
           ! grep -q admin123 "${{ steps.vulnerable.outputs.sarif-file }}"
       - name: Secure fixture passes
         uses: ./integrations/github-action
         with:
           path: fixtures/secure/basic-compose
-          binary: target/debug/configguard
+          binary: ${{ matrix.bin }}
           upload-sarif: "false"
