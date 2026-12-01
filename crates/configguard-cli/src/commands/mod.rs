@@ -6,6 +6,7 @@ use configguard_core::logging::SharedRedactor;
 use crate::cli::{Cli, Command};
 
 mod graph;
+pub mod scan;
 use crate::exit_codes::Exit;
 
 /// Shared command context.
@@ -29,8 +30,8 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
     };
     tracing::debug!(interactive = ctx.interactive, "dispatching command");
     match command {
-        Command::Scan(_) => not_yet("scan"),
-        Command::Report(_) => not_yet("report"),
+        Command::Scan(args) => scan::run(ctx, cli, args, false),
+        Command::Report(args) => scan::run(ctx, cli, args, true),
         Command::Explain { .. } => not_yet("explain"),
         Command::Graph { path, dot, impact } => graph::run(ctx, cli, path, *dot, impact.as_deref()),
         Command::Image(_) => not_yet("image"),
@@ -47,6 +48,21 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Ui { .. } => not_yet("ui"),
         Command::Lsp => not_yet("lsp"),
     }
+}
+
+/// Write command output to `--output` or stdout.
+pub fn write_output(cli: &Cli, text: &str) -> Result<()> {
+    match &cli.global.output {
+        Some(path) => {
+            if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+                std::fs::create_dir_all(parent)?;
+            }
+            std::fs::write(path, text)?;
+            eprintln!("Report written to {}", path.display());
+        }
+        None => print!("{text}"),
+    }
+    Ok(())
 }
 
 fn not_yet(name: &str) -> Result<Exit> {

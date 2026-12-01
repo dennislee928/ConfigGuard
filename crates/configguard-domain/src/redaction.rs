@@ -37,8 +37,15 @@ impl Redactor {
     }
 
     pub fn redact(&self, text: &str) -> String {
+        self.redact_except(text, |_| false)
+    }
+
+    /// Redact, skipping secrets for which `skip` returns true (used for
+    /// structured reports built without values, where publicly-known
+    /// dictionary words would otherwise mangle static text).
+    pub fn redact_except(&self, text: &str, skip: impl Fn(&str) -> bool) -> String {
         let mut out = text.to_string();
-        for s in &self.secrets {
+        for s in self.secrets.iter().filter(|s| !skip(s.expose())) {
             if out.contains(s.expose()) {
                 out = out.replace(s.expose(), REDACTED);
             }

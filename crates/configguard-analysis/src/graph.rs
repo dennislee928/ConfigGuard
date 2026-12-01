@@ -457,6 +457,67 @@ impl SecretGraph {
         }
     }
 
+    /// Services affected by a configuration entry (directly, or through the graph).
+    pub fn services_for_entry(&self, e: &ConfigEntry) -> Vec<String> {
+        let mut out: BTreeSet<String> = BTreeSet::new();
+        if let Some(svc) = e.context.service() {
+            out.insert(svc.to_string());
+        }
+        let scope = match &e.context {
+            EntryContext::DockerfileArg { stage }
+            | EntryContext::DockerfileEnv { stage }
+            | EntryContext::DockerfileLabel { stage }
+            | EntryContext::DockerfileCommandArg { stage, .. } => Some(Scope::Stage {
+                file: e.file.clone(),
+                stage: stage.clone(),
+            }),
+            EntryContext::DotEnv => Some(Scope::EnvFile {
+                file: e.file.clone(),
+            }),
+            EntryContext::CiVariable { job } | EntryContext::CiInput { job, .. } => {
+                Some(Scope::Ci {
+                    file: e.file.clone(),
+                    job: job.clone(),
+                })
+            }
+            EntryContext::Generic | EntryContext::ComposeField { service: None } => {
+                Some(Scope::Config {
+                    file: e.file.clone(),
+                })
+            }
+            _ => None,
+        };
+        if let Some(scope) = scope
+            && let Some(i) = self.find(&Node::Variable {
+                name: e.key.clone(),
+                scope,
+            })
+        {
+            for n in self.reachable_consumers(vec![i]) {
+                if let Node::Service { name, .. } = n {
+                    out.insert(name);
+                }
+            }
+        }
+        out.into_iter().collect()
+    }
+
+    /// True if a dotenv variable is referenced by any Compose interpolation or env_file.
+    pub fn is_referenced(&self, name: &str, file: &str) -> bool {
+        self.find(&Node::Variable {
+            name: name.to_string(),
+            scope: Scope::EnvFile {
+                file: file.to_string(),
+            },
+        })
+        .is_some_and(|i| {
+            self.graph
+                .edges_directed(i, Direction::Outgoing)
+                .next()
+                .is_some()
+        })
+    }
+
     /// Consumers (services and build stages) affected by changing variable `name` in any scope.
     pub fn impact_of_variable(&self, name: &str) -> Vec<Node> {
         let starts: Vec<NodeIndex> = self

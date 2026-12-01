@@ -32,6 +32,19 @@ impl SharedRedactor {
             Err(_) => "[log line suppressed: redactor unavailable]\n".to_string(),
         }
     }
+
+    /// Redaction for structured reports (which are built without values):
+    /// publicly-known dictionary words are not substituted.
+    pub fn redact_report(&self, text: &str) -> String {
+        match self.0.read() {
+            Ok(r) => r.redact_except(text, |s| {
+                configguard_analysis::strength::is_common_password(s)
+                    || configguard_analysis::strength::is_default_credential(s)
+            }),
+            // A poisoned lock must fail closed: never emit unredacted text.
+            Err(_) => "[log line suppressed: redactor unavailable]\n".to_string(),
+        }
+    }
 }
 
 /// `MakeWriter` that buffers each log event and writes it redacted.

@@ -1,6 +1,11 @@
 //! ConfigGuard analysis. Pure: no filesystem, network or process access.
 
+pub mod classifier;
 pub mod connection;
+pub mod detectors;
 pub mod graph;
+pub mod rules;
+pub mod strength;
 
+pub use detectors::{AnalysisInput, detect};
 pub use graph::{Node, Scope, SecretEdge, SecretGraph};

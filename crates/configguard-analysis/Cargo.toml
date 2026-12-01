@@ -15,6 +15,9 @@ configguard-domain.workspace = true
 configguard-parser.workspace = true
 serde.workspace = true
 petgraph = "0.8"
+regex = "1"
+toml = "1"
+zxcvbn = "3"
 
 [dev-dependencies]
 proptest.workspace = true

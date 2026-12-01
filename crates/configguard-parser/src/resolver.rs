@@ -91,6 +91,8 @@ pub struct EffectiveService {
     pub command: Option<Vec<String>>,
     pub entrypoint: Option<Vec<String>>,
     pub profiles: Vec<String>,
+    /// Published ports (merged across files).
+    pub ports: Vec<String>,
     /// Definition sites of the service across compose files.
     pub definitions: Vec<SourceSpan>,
     /// Compose file that first defined the service (for resolving relative paths).
@@ -243,6 +245,7 @@ impl ComposeProject<'_> {
                         command: None,
                         entrypoint: None,
                         profiles: vec![],
+                        ports: vec![],
                         definitions: vec![],
                         base_file: model.file.clone(),
                     }
@@ -267,6 +270,11 @@ impl ComposeProject<'_> {
                 for d in &svc.depends_on {
                     if !entry.depends_on.contains(d) {
                         entry.depends_on.push(d.clone());
+                    }
+                }
+                for p in &svc.ports {
+                    if !entry.ports.contains(p) {
+                        entry.ports.push(p.clone());
                     }
                 }
                 for s in &svc.secrets {

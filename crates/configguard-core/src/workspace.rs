@@ -38,6 +38,34 @@ pub struct Workspace {
     pub skipped: Vec<(String, SkipReason)>,
 }
 
+/// Values of an entry that must never appear in output: credential-keyed
+/// literals, provider tokens, passwords inside URLs and literal fallbacks.
+fn sensitive_values(e: &configguard_parser::ConfigEntry) -> Vec<configguard_domain::SecretValue> {
+    use configguard_analysis::{
+        classifier::classify_key, connection::embedded_credential, rules::match_token,
+    };
+    let mut out = vec![];
+    let Some(raw) = &e.raw else { return out };
+    if classify_key(&e.key).is_some() || match_token(raw.expose()).is_some() {
+        out.push(raw.clone());
+    }
+    if let Some(c) = embedded_credential(raw.expose()) {
+        out.push(configguard_domain::SecretValue::new(
+            &raw.expose()[c.password],
+        ));
+    }
+    if let Some(t) = &e.template {
+        for v in t.variables() {
+            if let Some(d) = v.arg.as_ref().and_then(|a| a.literal())
+                && (classify_key(&v.name).is_some() || classify_key(&e.key).is_some())
+            {
+                out.push(d);
+            }
+        }
+    }
+    out
+}
+
 impl Workspace {
     pub fn load(
         ctx: &RunContext,
@@ -51,11 +79,11 @@ impl Workspace {
         };
         let ws = read_workspace(&ctx.gate, path, &read)?;
         let parsed: Vec<ParsedFile> = ws.files.iter().map(parse_file).collect();
-        // Register every literal value with the log redactor before any further processing.
+        // Register credential values with the redactor before any further processing.
         for p in &parsed {
             for e in &p.entries {
-                if let Some(v) = &e.raw {
-                    ctx.redactor.register(v);
+                for v in sensitive_values(e) {
+                    ctx.redactor.register(&v);
                 }
             }
         }

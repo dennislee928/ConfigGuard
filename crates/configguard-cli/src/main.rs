@@ -9,6 +9,7 @@ use configguard_core::logging::{self, SharedRedactor};
 mod cli;
 mod commands;
 mod exit_codes;
+mod terminal;
 
 use cli::Cli;
 use exit_codes::Exit;
