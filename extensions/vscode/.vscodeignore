@@ -1,0 +1,10 @@
+# Only ship the bundle, the platform binary and marketplace assets.
+**
+!dist/extension.js
+!server/**
+!media/icon.png
+!media/shield.svg
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE

@@ -13,3 +13,4 @@ extensions/vscode/server/
 /fuzz/corpus/
 /fuzz/artifacts/
 .configguard/
+dist/

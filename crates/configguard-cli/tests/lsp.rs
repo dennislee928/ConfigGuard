@@ -209,14 +209,14 @@ fn diagnostics_hover_actions_and_fix_over_lsp() {
     let folder_path = dir.to_string_lossy().to_string();
     let preview = lsp.request(
         "workspace/executeCommand",
-        json!({"command": "configguard.previewFix", "arguments": [folder_path, null]}),
+        json!({"command": "configguard.lsp.previewFix", "arguments": [folder_path, null]}),
     );
     let diff = preview["result"]["diff"].as_str().unwrap();
     assert!(diff.contains("<generated:DB_PASSWORD>"));
     let plan_id = preview["result"]["planId"].as_str().unwrap().to_string();
     let applied = lsp.request(
         "workspace/executeCommand",
-        json!({"command": "configguard.applyFix", "arguments": [folder_path, plan_id]}),
+        json!({"command": "configguard.lsp.applyFix", "arguments": [folder_path, plan_id]}),
     );
     assert!(
         applied["result"]["changed"]
@@ -259,7 +259,7 @@ fn untrusted_workspace_is_read_only() {
     });
     let r = lsp.request(
         "workspace/executeCommand",
-        json!({"command": "configguard.previewFix", "arguments": [dir.to_string_lossy(), null]}),
+        json!({"command": "configguard.lsp.previewFix", "arguments": [dir.to_string_lossy(), null]}),
     );
     assert!(
         r["error"]["message"]

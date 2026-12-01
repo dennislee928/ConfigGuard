@@ -40,3 +40,32 @@ jobs:
       - name: CLI smoke test
         shell: bash
         run: cargo run -q -p configguard-cli -- --version
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - name: Build language server
+        run: cargo build -p configguard-cli
+      - name: Install, typecheck, bundle
+        working-directory: extensions/vscode
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+      - name: VS Code integration test
+        working-directory: extensions/vscode
+        run: xvfb-run -a npm test
+      - name: Package (linux-x64, debug binary)
+        run: ./scripts/build-vsix.sh x86_64-unknown-linux-gnu target/debug/configguard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-linux-x64-ci
+          path: dist/vsix/*.vsix

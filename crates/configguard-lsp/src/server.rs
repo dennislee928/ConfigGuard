@@ -31,10 +31,10 @@ use crate::convert;
 
 const DEBOUNCE: Duration = Duration::from_millis(250);
 
-pub const CMD_EXPLAIN: &str = "configguard.explain";
-pub const CMD_PREVIEW_FIX: &str = "configguard.previewFix";
-pub const CMD_APPLY_FIX: &str = "configguard.applyFix";
-pub const CMD_RESCAN: &str = "configguard.rescan";
+pub const CMD_EXPLAIN: &str = "configguard.lsp.explain";
+pub const CMD_PREVIEW_FIX: &str = "configguard.lsp.previewFix";
+pub const CMD_APPLY_FIX: &str = "configguard.lsp.applyFix";
+pub const CMD_RESCAN: &str = "configguard.lsp.rescan";
 
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]

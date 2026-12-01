@@ -195,7 +195,11 @@ pub enum Command {
         path: PathBuf,
     },
     /// Start the language server on stdio.
-    Lsp,
+    Lsp {
+        /// Use stdio transport (the default and only transport; accepted for client compatibility).
+        #[arg(long)]
+        stdio: bool,
+    },
 }
 
 #[derive(Debug, Args, Clone)]

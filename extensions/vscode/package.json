@@ -1,0 +1,167 @@
+{
+  "name": "configguard",
+  "displayName": "ConfigGuard",
+  "description": "Find, explain, fix and verify secrets in Docker Compose, Dockerfiles, .env and CI configuration — local-first, evidence-driven.",
+  "version": "0.1.0",
+  "publisher": "configguard",
+  "license": "Apache-2.0",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dennislee928/ConfigGuard.git",
+    "directory": "extensions/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/dennislee928/ConfigGuard/issues"
+  },
+  "homepage": "https://github.com/dennislee928/ConfigGuard#readme",
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "security",
+    "secrets",
+    "docker",
+    "docker-compose",
+    "dockerfile",
+    "dotenv",
+    "credentials",
+    "devsecops",
+    "sarif"
+  ],
+  "pricing": "Free",
+  "activationEvents": [
+    "workspaceContains:**/compose.yaml",
+    "workspaceContains:**/compose.yml",
+    "workspaceContains:**/docker-compose.yaml",
+    "workspaceContains:**/docker-compose.yml",
+    "workspaceContains:**/Dockerfile",
+    "workspaceContains:**/.env",
+    "workspaceContains:.github/workflows/*.yml",
+    "workspaceContains:.gitlab-ci.yml",
+    "onLanguage:dockercompose",
+    "onLanguage:dockerfile",
+    "onLanguage:dotenv"
+  ],
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In untrusted workspaces ConfigGuard only shows diagnostics. Fixes, image intelligence and secret reveal require trust.",
+      "restrictedConfigurations": [
+        "configguard.serverPath",
+        "configguard.intelligence"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      { "command": "configguard.rescan", "title": "Rescan workspace", "category": "ConfigGuard", "icon": "$(refresh)" },
+      { "command": "configguard.fixAll", "title": "Fix all findings (preview first)…", "category": "ConfigGuard", "icon": "$(wand)" },
+      { "command": "configguard.groupBy", "title": "Group findings by…", "category": "ConfigGuard", "icon": "$(list-tree)" },
+      { "command": "configguard.revealSecret", "title": "Reveal a generated secret (time-limited)…", "category": "ConfigGuard" },
+      { "command": "configguard.openFinding", "title": "Open finding", "category": "ConfigGuard" },
+      { "command": "configguard.explainFinding", "title": "Explain finding", "category": "ConfigGuard" },
+      { "command": "configguard.showOutput", "title": "Show language server output", "category": "ConfigGuard" }
+    ],
+    "configuration": {
+      "title": "ConfigGuard",
+      "properties": {
+        "configguard.serverPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "description": "Path to a `configguard` binary. Leave empty to use the binary bundled with the extension."
+        },
+        "configguard.intelligence": {
+          "type": "string",
+          "enum": ["local", "auto"],
+          "default": "local",
+          "enumDescriptions": [
+            "Analyze build contexts in the workspace only (no network).",
+            "Also read image metadata from the local Docker engine and registries for images referenced by Compose files."
+          ],
+          "description": "Image intelligence mode."
+        },
+        "configguard.revealTimeoutSeconds": {
+          "type": "number",
+          "default": 20,
+          "minimum": 5,
+          "maximum": 120,
+          "description": "How long a revealed secret stays visible."
+        },
+        "configguard.trace.server": {
+          "type": "string",
+          "enum": ["off", "messages", "verbose"],
+          "default": "off",
+          "description": "Trace LSP traffic (never contains secret values)."
+        }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "configguard", "title": "ConfigGuard", "icon": "media/shield.svg" }
+      ]
+    },
+    "views": {
+      "configguard": [
+        { "id": "configguard.findings", "name": "Findings" },
+        { "id": "configguard.images", "name": "Image Intelligence" }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "configguard.findings",
+        "contents": "No findings yet. ConfigGuard analyzes Compose files, Dockerfiles, .env and CI configuration in this workspace.\n[Rescan workspace](command:configguard.rescan)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "configguard.rescan", "when": "view == configguard.findings", "group": "navigation@1" },
+        { "command": "configguard.groupBy", "when": "view == configguard.findings", "group": "navigation@2" },
+        { "command": "configguard.fixAll", "when": "view == configguard.findings && isWorkspaceTrusted", "group": "navigation@3" }
+      ],
+      "view/item/context": [
+        { "command": "configguard.explainFinding", "when": "view == configguard.findings && viewItem == finding" }
+      ],
+      "commandPalette": [
+        { "command": "configguard.openFinding", "when": "false" },
+        { "command": "configguard.explainFinding", "when": "false" },
+        { "command": "configguard.fixAll", "when": "isWorkspaceTrusted" },
+        { "command": "configguard.revealSecret", "when": "isWorkspaceTrusted" }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "node scripts/build.mjs --production",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "compile-tests": "tsc -p test/tsconfig.json",
+    "test": "npm run build && npm run compile-tests && node out/test/runTest.js",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.95.0",
+    "@vscode/test-electron": "^3.1.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "mocha": "^12.0.3",
+    "ovsx": "^1.4.0",
+    "typescript": "^5.9.3"
+  }
+}
