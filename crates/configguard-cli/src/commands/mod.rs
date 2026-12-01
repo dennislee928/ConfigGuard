@@ -71,7 +71,25 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
             plan,
             timeout,
         }) => remediate::run_reveal(ctx, cli, name, path, plan.as_ref(), *timeout),
-        Command::Secrets(_) => not_yet("secrets sync"),
+        Command::Secrets(crate::cli::SecretsCommand::Sync {
+            path,
+            plan,
+            provider,
+            repo,
+            environment,
+            overwrite,
+            yes,
+        }) => remediate::run_sync(
+            ctx,
+            cli,
+            path,
+            plan.as_ref(),
+            *provider,
+            repo.clone(),
+            environment.clone(),
+            *overwrite,
+            *yes,
+        ),
         Command::Rotate { .. } => not_yet("rotate"),
         Command::Rollback { transaction, path } => {
             remediate::run_rollback(ctx, cli, transaction, path)

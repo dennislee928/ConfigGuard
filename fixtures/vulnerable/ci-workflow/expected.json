@@ -1,0 +1,6 @@
+{
+  "must_report": [
+    { "subject": "api_token", "file": ".github/workflows/deploy.yml" },
+    { "subject": "DEPLOY_PASSWORD", "file": ".github/workflows/deploy.yml" }
+  ]
+}

@@ -1,0 +1,54 @@
+name: E2E
+
+# Provisions secrets into a dedicated, disposable test repository with `gh`.
+# Requires: repository secret E2E_GH_TOKEN (fine-grained PAT with
+# "Secrets: read and write" on the test repo only) and variable E2E_REPO
+# (owner/name of that repo). Skips when they are not configured.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  github-secrets:
+    runs-on: ubuntu-latest
+    env:
+      E2E_REPO: ${{ vars.E2E_REPO }}
+      GH_TOKEN: ${{ secrets.E2E_GH_TOKEN }}
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$E2E_REPO" ] || [ -z "$GH_TOKEN" ]; then
+            echo "E2E_REPO / E2E_GH_TOKEN not configured; skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.cfg.outputs.skip != 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.cfg.outputs.skip != 'true'
+      - name: Build
+        if: steps.cfg.outputs.skip != 'true'
+        run: cargo build -q -p configguard-cli
+      - name: Scan → plan → apply → sync
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          WS="$RUNNER_TEMP/ws"
+          cp -R fixtures/vulnerable/ci-workflow "$WS"
+          CG="$PWD/target/debug/configguard"
+          SUFFIX="E2E_${GITHUB_RUN_ID}"
+          sed -i "s/DEPLOY_PASSWORD/DEPLOY_PASSWORD_${SUFFIX}/" "$WS/.github/workflows/deploy.yml"
+          "$CG" plan "$WS" --target github --repo "$E2E_REPO"
+          "$CG" apply "$WS" --yes
+          "$CG" secrets sync --path "$WS" --yes --overwrite
+          gh secret list --repo "$E2E_REPO" --json name --jq '.[].name' | grep -qx "DEPLOY_PASSWORD_${SUFFIX}"
+          # No plaintext left in the workspace outside rollback backups.
+          ! grep -R --exclude-dir=backups -e "Kx9mPq2vL8zR4wTy6Bn1" -e "tok_ci_8fK2mQ9xLp4Rz7Wv1Ys3" "$WS"
+      - name: Clean up test secret
+        if: always() && steps.cfg.outputs.skip != 'true'
+        run: gh secret delete "DEPLOY_PASSWORD_E2E_${GITHUB_RUN_ID}" --repo "$E2E_REPO" || true

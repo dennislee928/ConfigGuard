@@ -35,11 +35,11 @@ mitigation that must exist before each capability ships.
 | Image layer path traversal | Safe tar extraction: reject `..`, absolute paths, device files; extract to memory/temp root only | P0 | Phase 3 ✔ |
 | Decompression bomb | Caps on total bytes, file count, per-file size and wall-clock time | P0 | Phase 3 ✔ |
 | Symlink attack | Canonicalize paths, refuse to follow links out of the workspace root | P0 | Phase 1 ✔ |
-| CLI command injection | Never `sh -c`; argv arrays only; argument validation | P0 | Phase 5 |
-| Malicious `gh`/`glab` binary on PATH | Resolve to absolute path, refuse workspace-relative binaries, show resolved path in preflight | P0 | Phase 5 |
-| Wrong remote repository | Host, repo and environment shown and explicitly approved; recorded in plan | P0 | Phase 5 |
-| TOCTOU between plan and apply | Per-file SHA-256 in plan, plan integrity hash, apply-time revalidation | P0 | Phase 4 |
-| Accidental secret rotation | Lifecycle classification; `RotateLiveCredential` never granted implicitly | P0 | Phase 4 |
+| CLI command injection | Never `sh -c`; argv arrays only; argument validation | P0 | Phase 5✔ |
+| Malicious `gh`/`glab` binary on PATH | Resolve to absolute path, refuse workspace-relative binaries, show resolved path in preflight | P0 | Phase 5✔ |
+| Wrong remote repository | Host, repo and environment shown and explicitly approved; recorded in plan | P0 | Phase 5✔ |
+| TOCTOU between plan and apply | Per-file SHA-256 in plan, plan integrity hash, apply-time revalidation | P0 | Phase 4✔ |
+| Accidental secret rotation | Lifecycle classification; `RotateLiveCredential` never granted implicitly | P0 | Phase 4✔ |
 | Intelligence cache poisoning | Cache keyed by image digest, evidence provenance stored with each claim | P0 | Phase 3 ✔ |
 | Prompt injection via docs (AI-assisted mode) | External text treated as data; AI has no execution capability | P1 | — |
 | Malicious plugin | WASM sandbox with capability restrictions | P2 | — |
@@ -68,6 +68,11 @@ The gate is enforced inside adapters at the I/O boundary, not in the UI.
   that check and the HTTP client's own resolution remains a residual risk.
   Use `--offline` (default for scans unless `--intelligence auto`) to avoid
   all network access.
+- Transaction backups (`.configguard/backups/<tx>/`) keep the pre-change
+  files, including replaced literals, so rollback is possible. They are
+  owner-only and gitignored; delete them once a change is verified.
+- GitHub/GitLab secrets cannot be read back, so remote provisioning cannot be
+  rolled back automatically; overwrites require `--overwrite`.
 - Registry access is anonymous; private registries need explicit
   `--allow-private-registry` and are never contacted by default.
 

@@ -518,3 +518,83 @@ pub fn run_reveal(
     out.flush()?;
     Ok(Exit::Clean)
 }
+
+#[allow(clippy::too_many_arguments)]
+pub fn run_sync(
+    ctx: &Ctx,
+    cli: &Cli,
+    path: &Path,
+    plan: Option<&PathBuf>,
+    provider: Option<PlanTarget>,
+    repo: Option<String>,
+    environment: Option<String>,
+    overwrite: bool,
+    yes: bool,
+) -> Result<Exit> {
+    use configguard_core::sync::{SyncOptions, execute, grant_sync_capabilities, prepare};
+    let root = path.canonicalize()?;
+    let p = load_plan(&plan_path(&root, plan))?;
+    let provider = provider
+        .map(|t| target(t, None, None).provider)
+        .unwrap_or(p.target.provider);
+    let opts = SyncOptions {
+        provider,
+        repository: repo.or_else(|| p.target.repository.clone()),
+        environment: environment.or_else(|| p.target.environment.clone()),
+        overwrite,
+        path_var: std::env::var("PATH").unwrap_or_default(),
+    };
+    let mut run = apply_context(ctx, cli);
+    grant_sync_capabilities(&mut run, provider);
+    let prepared = match prepare(&run, &root, &p, &opts) {
+        Ok(x) => x,
+        Err(e) => {
+            eprintln!("error: {}", ctx.redactor.redact(&e.to_string()));
+            return Ok(Exit::Denied);
+        }
+    };
+    let pal = palette(ctx, cli);
+    eprintln!("{}", pal.bold("Secrets to provision"));
+    for (name, pre, already) in &prepared.items {
+        let state = if *already {
+            "already provisioned by this plan"
+        } else if pre.exists {
+            "EXISTS — will be overwritten"
+        } else {
+            "new"
+        };
+        eprintln!("  {name:<28} → {} [{}]", pre.destination, state);
+    }
+    if let Some((_, pre, _)) = prepared.items.first() {
+        if let Some(b) = &pre.binary {
+            eprintln!("  {} {}", pal.dim("using"), b.display());
+        }
+        if let Some(h) = &pre.host {
+            eprintln!("  {} {h}", pal.dim("host"));
+        }
+    }
+    if cli.global.dry_run {
+        eprintln!("--dry-run: nothing provisioned.");
+        return Ok(Exit::Clean);
+    }
+    let approved = if yes {
+        true
+    } else if ctx.interactive {
+        confirm("Provision these secrets to the destination above?")?
+    } else {
+        bail!("refusing to write remote secrets without approval: pass --yes");
+    };
+    if !approved {
+        return Ok(Exit::Clean);
+    }
+    match execute(&run, &root, prepared, &opts) {
+        Ok(receipts) => {
+            println!("{} provisioned {} secret(s).", pal.ok("✔"), receipts.len());
+            Ok(Exit::Clean)
+        }
+        Err(e) => {
+            eprintln!("error: {}", ctx.redactor.redact(&e.to_string()));
+            Ok(Exit::Denied)
+        }
+    }
+}

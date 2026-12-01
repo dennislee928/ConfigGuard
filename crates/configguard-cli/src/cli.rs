@@ -271,10 +271,26 @@ pub enum ImageCommand {
 pub enum SecretsCommand {
     /// Provision secrets from an applied plan to GitHub/GitLab/keychain.
     Sync {
+        /// Workspace root.
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
         #[arg(long)]
-        plan: PathBuf,
+        plan: Option<PathBuf>,
+        /// Destination (default: the plan's target).
         #[arg(long, value_enum)]
         provider: Option<PlanTarget>,
+        /// owner/repo (GitHub) or group/project (GitLab); default: the plan's target.
+        #[arg(long)]
+        repo: Option<String>,
+        /// CI environment; default: the plan's target.
+        #[arg(long)]
+        environment: Option<String>,
+        /// Replace secrets that already exist at the destination.
+        #[arg(long)]
+        overwrite: bool,
+        /// Skip the confirmation prompt.
+        #[arg(long)]
+        yes: bool,
     },
     /// Reveal a generated secret's plaintext (interactive TTY only, time-limited).
     Reveal {

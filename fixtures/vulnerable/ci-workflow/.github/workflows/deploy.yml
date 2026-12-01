@@ -1,0 +1,11 @@
+on: push
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: deploy
+        uses: example/deploy-action@v1
+        with:
+          api_token: tok_ci_8fK2mQ9xLp4Rz7Wv1Ys3
+        env:
+          DEPLOY_PASSWORD: Kx9mPq2vL8zR4wTy6Bn1
