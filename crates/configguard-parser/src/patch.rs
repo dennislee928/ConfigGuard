@@ -95,15 +95,14 @@ pub fn yaml_scalar(value: &str, compose_escape: bool) -> String {
     };
     let plain_ok = !v.is_empty()
         && v.chars().all(|c| {
-            c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | '$' | '{' | '}' | ':')
+            c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | '$' | '{' | '}')
         })
-        && !v.starts_with(['-', ':', '{', '}'])
+        && !v.starts_with(['-', '{', '}'])
         && !matches!(
             v.as_str(),
             "true" | "false" | "null" | "yes" | "no" | "on" | "off" | "~"
         )
-        && v.parse::<f64>().is_err()
-        && !v.contains(": ");
+        && v.parse::<f64>().is_err();
     if plain_ok {
         v
     } else {
@@ -160,6 +159,8 @@ mod tests {
         assert_eq!(yaml_scalar("1234", false), "\"1234\"");
         assert_eq!(yaml_scalar("a b#c", false), "\"a b#c\"");
         assert_eq!(yaml_scalar("p$w", true), "p$$w");
+        assert_eq!(yaml_scalar("a:", false), "\"a:\"");
+        assert_eq!(yaml_scalar("postgres://u@h", false), "\"postgres://u@h\"");
     }
 
     proptest! {

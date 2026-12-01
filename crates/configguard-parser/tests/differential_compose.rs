@@ -18,6 +18,11 @@ fn cases_dir() -> PathBuf {
 }
 
 fn docker_available() -> bool {
+    // Windows CI runners run Docker in Windows-container mode; the oracle is
+    // only meaningful against Linux Compose semantics.
+    if cfg!(windows) {
+        return false;
+    }
     Command::new("docker")
         .args(["compose", "version"])
         .output()
