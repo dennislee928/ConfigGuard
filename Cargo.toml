@@ -21,6 +21,7 @@ unwrap_used = "warn"
 [workspace.dependencies]
 configguard-domain = { path = "crates/configguard-domain", version = "0.1.0" }
 configguard-parser = { path = "crates/configguard-parser", version = "0.1.0" }
+configguard-adapters = { path = "crates/configguard-adapters", version = "0.1.0" }
 configguard-core = { path = "crates/configguard-core", version = "0.1.0" }
 
 anyhow = "1"

@@ -92,13 +92,9 @@ fn resolver_matches_docker_compose() {
             .iter()
             .map(|f| {
                 let text = fs::read_to_string(dir.join(f)).unwrap();
-                parse_file(&SourceFile {
-                    path: (*f).to_string(),
-                    kind: FileKind::Compose,
-                    text,
-                })
-                .compose
-                .unwrap()
+                parse_file(&SourceFile::new(*f, FileKind::Compose, text))
+                    .compose
+                    .unwrap()
             })
             .collect();
         let mut env_models: HashMap<String, DotEnvModel> = HashMap::new();

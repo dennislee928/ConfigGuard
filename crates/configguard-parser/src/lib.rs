@@ -95,11 +95,7 @@ mod tests {
 
     #[test]
     fn parse_file_reports_syntax_errors() {
-        let src = SourceFile {
-            path: "bad.yaml".into(),
-            kind: FileKind::Yaml,
-            text: "a: [unclosed".into(),
-        };
+        let src = SourceFile::new("bad.yaml", FileKind::Yaml, "a: [unclosed");
         let p = parse_file(&src);
         assert!(p.entries.is_empty());
         assert!(matches!(p.errors[0], ParseError::Syntax { .. }));
@@ -107,11 +103,11 @@ mod tests {
 
     #[test]
     fn debug_output_never_contains_values() {
-        let src = SourceFile {
-            path: ".env".into(),
-            kind: FileKind::DotEnv,
-            text: "DB_PASSWORD=very-secret-value-123\n".into(),
-        };
+        let src = SourceFile::new(
+            ".env",
+            FileKind::DotEnv,
+            "DB_PASSWORD=very-secret-value-123\n",
+        );
         let p = parse_file(&src);
         assert!(!format!("{p:?}").contains("very-secret-value-123"));
     }

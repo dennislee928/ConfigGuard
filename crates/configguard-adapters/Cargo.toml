@@ -1,0 +1,21 @@
+[package]
+name = "configguard-adapters"
+description = "ConfigGuard I/O adapters: filesystem, processes, Docker/OCI, secret providers, storage."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+configguard-domain.workspace = true
+configguard-parser.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+ignore = "0.4"
+
+[dev-dependencies]
+tempfile.workspace = true

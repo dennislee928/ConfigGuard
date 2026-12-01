@@ -47,6 +47,19 @@ pub struct SourceFile {
     pub path: String,
     pub kind: FileKind,
     pub text: String,
+    /// True when the file is excluded from version control (e.g. a gitignored `.env`).
+    pub ignored_by_vcs: bool,
+}
+
+impl SourceFile {
+    pub fn new(path: impl Into<String>, kind: FileKind, text: impl Into<String>) -> Self {
+        SourceFile {
+            path: path.into(),
+            kind,
+            text: text.into(),
+            ignored_by_vcs: false,
+        }
+    }
 }
 
 /// Where a key/value lives semantically.

@@ -41,11 +41,21 @@ impl Capability {
 
 impl fmt::Display for Capability {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let s = serde_json::to_value(self)
-            .ok()
-            .and_then(|v| v.as_str().map(str::to_owned))
-            .unwrap_or_default();
-        f.write_str(&s)
+        let s = match self {
+            Capability::ReadWorkspace => "read_workspace",
+            Capability::WriteWorkspace => "write_workspace",
+            Capability::ReadImageMetadata => "read_image_metadata",
+            Capability::FetchExternalSource => "fetch_external_source",
+            Capability::DownloadImageLayers => "download_image_layers",
+            Capability::ExecuteLocalProcess => "execute_local_process",
+            Capability::ExecuteSandbox => "execute_sandbox",
+            Capability::ReadSecretStore => "read_secret_store",
+            Capability::WriteSecretStore => "write_secret_store",
+            Capability::RevealSecret => "reveal_secret",
+            Capability::WriteRemoteSecrets => "write_remote_secrets",
+            Capability::RotateLiveCredential => "rotate_live_credential",
+        };
+        f.write_str(s)
     }
 }
 
