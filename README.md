@@ -7,7 +7,8 @@ understands, remediates and verifies credentials across container images,
 application configuration and CI/CD pipelines — without relying on predefined
 image catalogs.
 
-> Status: under active development (pre-release).
+> Status: pre-release. See [CHANGELOG.md](CHANGELOG.md), [docs/RELEASING.md](docs/RELEASING.md)
+> and [benchmarks/README.md](benchmarks/README.md).
 
 ## Channels
 
@@ -16,6 +17,18 @@ image catalogs.
 | `configguard` CLI | `scan`, `explain`, `report` (terminal/JSON/SARIF), interactive `fix`, TUI `ui` |
 | VS Code extension | Inline diagnostics, hover evidence, quick fixes, redacted diff previews |
 | GitHub Action | `dennislee928/configguard-action@v1` — scan + SARIF upload to code scanning |
+
+## Install
+
+```sh
+brew install dennislee928/tap/configguard          # macOS / Linux
+cargo install configguard-cli                       # from crates.io
+# or download an archive from GitHub Releases and verify it:
+gh attestation verify configguard-<version>-<target>.tar.gz --repo dennislee928/ConfigGuard
+```
+
+VS Code: install **ConfigGuard** from the Marketplace (or a platform `.vsix`
+from the release). GitHub Actions: `uses: dennislee928/configguard-action@v1`.
 
 ## Quick start
 

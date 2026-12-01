@@ -1,0 +1,187 @@
+name: Release
+
+# Tag `vX.Y.Z` (or `vX.Y.Z-rc.N` for a dry run: published as a prerelease and
+# never pushed to crates.io, the Marketplaces, Homebrew or the action repo).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-22.04 }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-22.04-arm }
+          - { target: x86_64-apple-darwin, os: macos-latest }
+          - { target: aarch64-apple-darwin, os: macos-latest }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { target: aarch64-pc-windows-msvc, os: windows-11-arm }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show && rustup target add ${{ matrix.target }}
+        shell: bash
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: Build
+        shell: bash
+        run: cargo build --release --locked -p configguard-cli --target ${{ matrix.target }}
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          name="configguard-${tag}-${{ matrix.target }}"
+          mkdir -p out/bin stage
+          if [[ "${{ matrix.target }}" == *windows* ]]; then
+            cp "target/${{ matrix.target }}/release/configguard.exe" stage/
+            cp "target/${{ matrix.target }}/release/configguard.exe" out/bin/
+            cp LICENSE README.md stage/
+            (cd stage && 7z a -tzip "../out/${name}.zip" . >/dev/null)
+          else
+            cp "target/${{ matrix.target }}/release/configguard" stage/
+            cp "target/${{ matrix.target }}/release/configguard" out/bin/
+            cp LICENSE README.md stage/
+            tar -C stage -czf "out/${name}.tar.gz" .
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: out/
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    outputs:
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - id: meta
+        run: |
+          case "$GITHUB_REF_NAME" in *-*) echo "prerelease=true" >> "$GITHUB_OUTPUT" ;; *) echo "prerelease=false" >> "$GITHUB_OUTPUT" ;; esac
+      - name: Checksums
+        run: |
+          mkdir -p assets
+          find dist -maxdepth 2 -type f \( -name '*.tar.gz' -o -name '*.zip' \) -exec cp {} assets/ \;
+          (cd assets && sha256sum * > SHA256SUMS)
+          cat assets/SHA256SUMS
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "assets/*.tar.gz, assets/*.zip"
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--verify-tag --generate-notes --title "ConfigGuard ${GITHUB_REF_NAME}")
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" assets/*
+
+  vsix:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VSCE_PAT: ${{ secrets.VSCE_PAT }}
+      OVSX_PAT: ${{ secrets.OVSX_PAT }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - name: Check extension version
+        run: |
+          pkg=$(node -p "require('./extensions/vscode/package.json').version")
+          base="${GITHUB_REF_NAME#v}"; base="${base%%-*}"
+          test "$pkg" = "$base" || { echo "::error::extensions/vscode/package.json version $pkg != tag $GITHUB_REF_NAME"; exit 1; }
+      - name: Build platform VSIX files
+        run: |
+          set -euo pipefail
+          for d in dist/dist-*/; do
+            t="${d#dist/dist-}"; t="${t%/}"
+            bin="$d/bin/configguard"; [[ "$t" == *windows* ]] && bin="$d/bin/configguard.exe"
+            ./scripts/build-vsix.sh "$t" "$bin"
+          done
+          ls -la dist/vsix
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" dist/vsix/*.vsix --clobber
+      - name: Publish to Visual Studio Marketplace
+        if: needs.release.outputs.prerelease == 'false' && env.VSCE_PAT != ''
+        working-directory: extensions/vscode
+        run: npx --no-install vsce publish --packagePath ../../dist/vsix/*.vsix
+      - name: Publish to Open VSX
+        if: needs.release.outputs.prerelease == 'false' && env.OVSX_PAT != ''
+        working-directory: extensions/vscode
+        run: for f in ../../dist/vsix/*.vsix; do npx --no-install ovsx publish "$f" -p "$OVSX_PAT"; done
+
+  crates:
+    needs: release
+    if: needs.release.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    env:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.CARGO_REGISTRY_TOKEN != ''
+      - name: Publish crates
+        if: env.CARGO_REGISTRY_TOKEN != ''
+        run: cargo publish --workspace --locked
+
+  homebrew:
+    needs: release
+    if: needs.release.outputs.prerelease == 'false'
+    runs-on: ubuntu-latest
+    env:
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        if: env.TAP_TOKEN != ''
+      - name: Update tap formula
+        if: env.TAP_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download "$GITHUB_REF_NAME" --pattern SHA256SUMS
+          ./scripts/render-formula.sh "$GITHUB_REF_NAME" SHA256SUMS > configguard.rb
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/dennislee928/homebrew-tap.git" tap
+          mkdir -p tap/Formula && cp configguard.rb tap/Formula/configguard.rb
+          cd tap
+          git config user.name configguard-release
+          git config user.email configguard-release@users.noreply.github.com
+          git add Formula/configguard.rb
+          git commit -m "configguard ${GITHUB_REF_NAME}" || exit 0
+          git push
+
+  action:
+    needs: release
+    if: needs.release.outputs.prerelease == 'false'
+    uses: ./.github/workflows/action-release.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
