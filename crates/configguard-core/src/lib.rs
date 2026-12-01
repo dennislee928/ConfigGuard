@@ -7,6 +7,13 @@ pub mod capabilities {
 }
 pub mod logging;
 pub mod run;
+pub mod workspace;
+
+/// Re-exports for front-ends (CLI/LSP must not depend on parser/analysis directly).
+pub mod graph {
+    pub use configguard_analysis::graph::{Node, Scope, SecretEdge, SecretGraph};
+}
 
 pub use capabilities::{Capability, CapabilityError, CapabilityGate, Profile};
 pub use run::RunContext;
+pub use workspace::{LoadOptions, Workspace, WorkspaceError};

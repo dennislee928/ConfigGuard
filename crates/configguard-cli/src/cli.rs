@@ -122,6 +122,9 @@ pub enum Command {
         /// Output as Graphviz DOT.
         #[arg(long)]
         dot: bool,
+        /// Show which services and build stages are affected by changing this variable.
+        #[arg(long, value_name = "VARIABLE")]
+        impact: Option<String>,
     },
     /// Image intelligence.
     #[command(subcommand)]

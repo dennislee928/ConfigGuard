@@ -1,0 +1,20 @@
+[package]
+name = "configguard-analysis"
+description = "ConfigGuard analysis: secret dependency graph, detectors, credential strength and risk."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+configguard-domain.workspace = true
+configguard-parser.workspace = true
+serde.workspace = true
+petgraph = "0.8"
+
+[dev-dependencies]
+proptest.workspace = true

@@ -4,6 +4,8 @@ use anyhow::Result;
 use configguard_core::logging::SharedRedactor;
 
 use crate::cli::{Cli, Command};
+
+mod graph;
 use crate::exit_codes::Exit;
 
 /// Shared command context.
@@ -11,6 +13,14 @@ use crate::exit_codes::Exit;
 pub struct Ctx {
     pub redactor: SharedRedactor,
     pub interactive: bool,
+}
+
+/// Build a read-only run context for scanning commands.
+pub fn scan_context(ctx: &Ctx, cli: &Cli) -> configguard_core::RunContext {
+    let mut run =
+        configguard_core::RunContext::new(configguard_core::Profile::CliScan, ctx.redactor.clone());
+    run.gate.set_offline(cli.global.offline);
+    run
 }
 
 pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
@@ -22,7 +32,7 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Scan(_) => not_yet("scan"),
         Command::Report(_) => not_yet("report"),
         Command::Explain { .. } => not_yet("explain"),
-        Command::Graph { .. } => not_yet("graph"),
+        Command::Graph { path, dot, impact } => graph::run(ctx, cli, path, *dot, impact.as_deref()),
         Command::Image(_) => not_yet("image"),
         Command::Plan(_) => not_yet("plan"),
         Command::Diff { .. } => not_yet("diff"),
