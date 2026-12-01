@@ -66,6 +66,8 @@ pub struct ShellFacts {
     pub sourced: Vec<String>,
     /// Whether the script ends by exec'ing `"$@"` (passes control to CMD).
     pub execs_args: bool,
+    /// Variables assigned in the script only from *other* variables (script locals, not inputs).
+    pub locals: BTreeSet<String>,
     pub parse_errors: bool,
 }
 
@@ -87,6 +89,7 @@ impl ShellFacts {
         self.execs.extend(other.execs);
         self.sourced.extend(other.sourced);
         self.execs_args |= other.execs_args;
+        self.locals.extend(other.locals);
         self.parse_errors |= other.parse_errors;
     }
 }
@@ -111,6 +114,8 @@ struct Walker<'s> {
     /// Variables referenced outside init-only blocks.
     used_outside_init: BTreeSet<String>,
     used_inside_init: BTreeSet<String>,
+    /// name → union of variables its assignments were computed from
+    assigned_from: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl<'s> Walker<'s> {
@@ -232,6 +237,10 @@ impl<'s> Walker<'s> {
             }
         }
         if !name.is_empty() {
+            self.assigned_from
+                .entry(name.clone())
+                .or_default()
+                .extend(sources.iter().cloned());
             // Locals that alias environment variables; env-style names keep their own identity too.
             let mut set = sources.clone();
             if is_env_name(&name) {
@@ -490,11 +499,18 @@ pub fn analyze_script(src: &str) -> ShellFacts {
         aliases: BTreeMap::new(),
         used_outside_init: BTreeSet::new(),
         used_inside_init: BTreeSet::new(),
+        assigned_from: BTreeMap::new(),
     };
     w.walk(tree.root_node(), false);
     // Stdin-only: referenced in heredocs but never as arguments.
     let leaks: BTreeSet<String> = w.facts.arg_leaks.keys().cloned().collect();
     w.facts.stdin_uses.retain(|v| !leaks.contains(v));
+    w.facts.locals = w
+        .assigned_from
+        .iter()
+        .filter(|(name, src)| !src.is_empty() && !src.contains(*name))
+        .map(|(name, _)| name.clone())
+        .collect();
     w.facts.init_only = w
         .used_inside_init
         .difference(&w.used_outside_init)
@@ -540,6 +556,7 @@ mod tests {
             Some("--user")
         );
         assert_eq!(f.execs, vec!["/usr/bin/svc"]);
+        assert!(f.locals.contains("PASS"));
     }
 
     #[test]
@@ -554,6 +571,10 @@ mod tests {
             Some("TOKEN_FILE")
         );
         assert!(f.execs_args);
+        assert!(
+            !f.locals.contains("TOKEN"),
+            "TOKEN is re-exported from itself: an input"
+        );
     }
 
     #[test]

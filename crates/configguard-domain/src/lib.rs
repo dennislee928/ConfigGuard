@@ -21,7 +21,7 @@ pub use contract::{
     SecurityPredicate,
 };
 pub use error::DomainError;
-pub use evidence::{EvidenceRef, EvidenceStatus};
+pub use evidence::{EvidenceRef, EvidenceSource, EvidenceStatus};
 pub use finding::{Finding, FindingId, RemediationEligibility, RuleId};
 pub use location::SourceSpan;
 pub use redaction::Redactor;

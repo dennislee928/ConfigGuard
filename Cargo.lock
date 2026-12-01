@@ -444,11 +444,13 @@ dependencies = [
 name = "configguard-intelligence"
 version = "0.1.0"
 dependencies = [
+ "configguard-analysis",
  "configguard-domain",
  "configguard-parser",
  "proptest",
  "serde",
  "serde_json",
+ "sha2 0.11.3",
  "thiserror 2.0.21",
  "tree-sitter",
  "tree-sitter-bash",

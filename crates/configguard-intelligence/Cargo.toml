@@ -13,6 +13,8 @@ workspace = true
 [dependencies]
 configguard-domain.workspace = true
 configguard-parser.workspace = true
+configguard-analysis.workspace = true
+sha2.workspace = true
 serde.workspace = true
 thiserror.workspace = true
 tree-sitter = "0.27"
