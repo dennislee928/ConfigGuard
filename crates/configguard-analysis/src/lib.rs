@@ -1,4 +1,5 @@
 //! ConfigGuard analysis. Pure: no filesystem, network or process access.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
 
 pub mod classifier;
 pub mod connection;

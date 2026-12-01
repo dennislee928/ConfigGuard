@@ -1,5 +1,6 @@
 //! ConfigGuard core engine. All entry points (CLI, LSP, CI) go through this crate;
 //! side-effecting operations pass through the [`capabilities::CapabilityGate`].
+#![cfg_attr(test, allow(clippy::unwrap_used))]
 
 /// Capability model (defined in the domain crate so adapters can enforce it).
 pub mod capabilities {

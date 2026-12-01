@@ -25,6 +25,7 @@ bollard = "0.22"
 futures-util = "0.3"
 tar = "0.4"
 flate2 = "1"
+keyring = "4"
 rusqlite = { version = "0.43", features = ["bundled"] }
 
 [dev-dependencies]

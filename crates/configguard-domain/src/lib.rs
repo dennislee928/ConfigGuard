@@ -3,6 +3,7 @@
 //! This crate is intentionally free of I/O: no filesystem, network, process,
 //! Docker, CLI or IDE dependencies. Everything here can be unit tested and
 //! reasoned about in isolation.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
 
 pub mod capability;
 pub mod contract;

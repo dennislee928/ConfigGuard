@@ -1,5 +1,6 @@
 //! ConfigGuard parsers. This crate performs no I/O: it receives file text and
 //! produces a configuration IR with exact source spans.
+#![cfg_attr(test, allow(clippy::unwrap_used))]
 
 pub mod ci;
 pub mod compose;
