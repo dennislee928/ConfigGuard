@@ -41,7 +41,9 @@ fn rule_docs_are_up_to_date() {
             fs::create_dir_all(&dir).unwrap();
             fs::write(&path, &want).unwrap();
         } else {
-            let have = fs::read_to_string(&path).unwrap_or_default();
+            let have = fs::read_to_string(&path)
+                .unwrap_or_default()
+                .replace("\r\n", "\n");
             assert_eq!(
                 have,
                 want,

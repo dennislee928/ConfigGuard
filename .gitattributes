@@ -1,0 +1,5 @@
+# Keep LF everywhere so generated docs, snapshots and fixtures (with exact
+# byte offsets) are identical on Windows checkouts.
+* text=auto eol=lf
+*.png binary
+*.vsix binary
