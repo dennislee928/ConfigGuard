@@ -8,6 +8,7 @@ use crate::cli::{Cli, Command};
 mod explain;
 pub mod fix;
 mod graph;
+mod image;
 pub mod scan;
 mod ui;
 use crate::exit_codes::Exit;
@@ -24,6 +25,15 @@ pub fn scan_context(ctx: &Ctx, cli: &Cli) -> configguard_core::RunContext {
     let mut run =
         configguard_core::RunContext::new(configguard_core::Profile::CliScan, ctx.redactor.clone());
     run.gate.set_offline(cli.global.offline);
+    // --intelligence auto / --deep are the explicit authorization for image access.
+    if cli.global.intelligence == crate::cli::IntelligenceMode::Auto {
+        run.gate
+            .grant(configguard_core::Capability::ReadImageMetadata);
+        if cli.global.deep {
+            run.gate
+                .grant(configguard_core::Capability::DownloadImageLayers);
+        }
+    }
     run
 }
 
@@ -42,7 +52,7 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Report(args) => scan::run(ctx, cli, args, true),
         Command::Explain { id, path } => explain::run(ctx, cli, id, path),
         Command::Graph { path, dot, impact } => graph::run(ctx, cli, path, *dot, impact.as_deref()),
-        Command::Image(_) => not_yet("image"),
+        Command::Image(cmd) => image::run(ctx, cli, cmd),
         Command::Plan(_) => not_yet("plan"),
         Command::Diff { .. } => not_yet("diff"),
         Command::Apply { .. } => not_yet("apply"),

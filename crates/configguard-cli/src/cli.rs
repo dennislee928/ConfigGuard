@@ -243,11 +243,18 @@ pub enum VerifyLevel {
 pub enum ImageCommand {
     /// Dynamically analyze an image's credential behaviour.
     Analyze {
-        /// Image reference (e.g. docker.io/library/redis:7 or a local image).
+        /// Image reference (e.g. docker.io/library/redis:7, a local image) or a build-context directory.
         image: String,
+        /// Allow registries on private/loopback addresses.
+        #[arg(long)]
+        allow_private_registry: bool,
     },
-    /// Show the inferred credential contract for an image.
-    Contract { image: String },
+    /// Print the inferred credential contract (JSON).
+    Contract {
+        image: String,
+        #[arg(long)]
+        allow_private_registry: bool,
+    },
 }
 
 #[derive(Debug, Subcommand)]

@@ -111,3 +111,44 @@ fn output_file_and_explain() {
         Some(2)
     );
 }
+
+#[test]
+fn image_analyze_build_context_offline() {
+    let ctx = fixture("synthetic-images/holdout/holdout-004");
+    let out = run(&["image", "contract", ctx.to_str().unwrap(), "--offline"]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(v["evidence_levels"][0], "L0");
+    assert!(
+        v["claims"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|c| c["predicate"] == "allows_anonymous_access")
+    );
+    // A registry reference must be refused offline.
+    assert_eq!(
+        run(&["image", "analyze", "redis:7", "--offline"])
+            .status
+            .code(),
+        Some(3)
+    );
+}
+
+#[test]
+fn scan_uses_build_context_contracts() {
+    let out = run(&[
+        "scan",
+        fixture("vulnerable/image-context").to_str().unwrap(),
+        "--fail-on",
+        "never",
+    ]);
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.contains("CG-IMG-001") && text.contains("CG-IMG-002"));
+    assert!(!text.contains("defaultsecret"));
+}

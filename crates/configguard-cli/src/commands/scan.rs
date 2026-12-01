@@ -33,10 +33,21 @@ pub fn palette(ctx: &Ctx, cli: &Cli) -> Palette {
     }
 }
 
-pub fn load_options(args: &ScanArgs) -> LoadOptions {
+pub fn load_options(cli: &Cli, args: &ScanArgs) -> LoadOptions {
+    use configguard_core::intelligence::{IntelligenceMode, IntelligenceOptions};
+    let auto = cli.global.intelligence == crate::cli::IntelligenceMode::Auto && !cli.global.offline;
     LoadOptions {
         exclude: args.exclude.clone(),
         no_ignore: args.no_ignore,
+        intelligence: IntelligenceOptions {
+            mode: if auto {
+                IntelligenceMode::Auto
+            } else {
+                IntelligenceMode::Local
+            },
+            deep: cli.global.deep,
+            allow_private_registry: false,
+        },
         ..Default::default()
     }
 }
@@ -53,10 +64,15 @@ pub fn run_scan(
         pb.enable_steady_tick(Duration::from_millis(80));
         pb
     });
-    let result = scan(&run, &args.path, &load_options(args))
+    let result = scan(&run, &args.path, &load_options(cli, args))
         .with_context(|| format!("scanning {}", args.path.display()));
     if let Some(pb) = spinner {
         pb.finish_and_clear();
+    }
+    if let Ok((ws, _)) = &result {
+        for w in &ws.warnings {
+            eprintln!("warning: {}", ctx.redactor.redact(w));
+        }
     }
     result
 }

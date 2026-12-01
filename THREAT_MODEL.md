@@ -30,17 +30,17 @@ mitigation that must exist before each capability ships.
 |---|---|---|---|
 | Secret in logs / reports / diagnostics | `SecretValue` (no plaintext Debug/Display/Serialize), central `Redactor`, redacting log writer, findings carry variable *names* only | P0 | Phase 0 ✔ |
 | Malicious Docker image | Never auto-execute; runtime checks only with `--sandbox` in an isolated container/VM | P0 | Phase 6 |
-| Malicious config file (parser DoS) | File size limit, recursion/depth limits, fuzzing of every parser | P0 | Phase 1 |
-| Registry metadata SSRF | Scheme allow-list (https), redirect limit, block private/link-local IPs, `--offline` override | P0 | Phase 3 |
-| Image layer path traversal | Safe tar extraction: reject `..`, absolute paths, device files; extract to memory/temp root only | P0 | Phase 3 |
-| Decompression bomb | Caps on total bytes, file count, per-file size and wall-clock time | P0 | Phase 3 |
-| Symlink attack | Canonicalize paths, refuse to follow links out of the workspace root | P0 | Phase 1 |
+| Malicious config file (parser DoS) | File size limit, recursion/depth limits, fuzzing of every parser | P0 | Phase 1 ✔ |
+| Registry metadata SSRF | Scheme allow-list (https), redirect limit, block private/link-local IPs, `--offline` override | P0 | Phase 3 ✔ |
+| Image layer path traversal | Safe tar extraction: reject `..`, absolute paths, device files; extract to memory/temp root only | P0 | Phase 3 ✔ |
+| Decompression bomb | Caps on total bytes, file count, per-file size and wall-clock time | P0 | Phase 3 ✔ |
+| Symlink attack | Canonicalize paths, refuse to follow links out of the workspace root | P0 | Phase 1 ✔ |
 | CLI command injection | Never `sh -c`; argv arrays only; argument validation | P0 | Phase 5 |
 | Malicious `gh`/`glab` binary on PATH | Resolve to absolute path, refuse workspace-relative binaries, show resolved path in preflight | P0 | Phase 5 |
 | Wrong remote repository | Host, repo and environment shown and explicitly approved; recorded in plan | P0 | Phase 5 |
 | TOCTOU between plan and apply | Per-file SHA-256 in plan, plan integrity hash, apply-time revalidation | P0 | Phase 4 |
 | Accidental secret rotation | Lifecycle classification; `RotateLiveCredential` never granted implicitly | P0 | Phase 4 |
-| Intelligence cache poisoning | Cache keyed by image digest, evidence provenance stored with each claim | P0 | Phase 3 |
+| Intelligence cache poisoning | Cache keyed by image digest, evidence provenance stored with each claim | P0 | Phase 3 ✔ |
 | Prompt injection via docs (AI-assisted mode) | External text treated as data; AI has no execution capability | P1 | — |
 | Malicious plugin | WASM sandbox with capability restrictions | P2 | — |
 
@@ -63,6 +63,13 @@ The gate is enforced inside adapters at the I/O boundary, not in the UI.
 `--offline` revokes every network capability regardless of other grants.
 
 ## Known limits
+
+- Registry SSRF guard resolves hosts before connecting; a DNS rebinding between
+  that check and the HTTP client's own resolution remains a residual risk.
+  Use `--offline` (default for scans unless `--intelligence auto`) to avoid
+  all network access.
+- Registry access is anonymous; private registries need explicit
+  `--allow-private-registry` and are never contacted by default.
 
 - Rust does not prevent secrets reaching swap, core dumps or child processes.
   `zeroize` reduces, but does not eliminate, in-memory copies.

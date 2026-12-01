@@ -21,7 +21,7 @@ use sha2::{Digest, Sha256};
 use crate::evidence::ImageEvidence;
 use crate::shell::{ShellFacts, analyze_script, is_shell_script};
 
-pub const ANALYSIS_VERSION: &str = "1";
+pub const ANALYSIS_VERSION: &str = "2";
 
 fn role_of(name: &str) -> Option<CredentialRole> {
     match classify_key(name)? {

@@ -106,6 +106,65 @@ fn is_env_name(name: &str) -> bool {
             .is_some_and(|c| c.is_ascii_uppercase() || c == '_')
 }
 
+/// Generic file/text utilities whose arguments are paths or data, not credentials on a server command line.
+fn is_file_utility(cmd: &str) -> bool {
+    let base = cmd.rsplit('/').next().unwrap_or(cmd);
+    matches!(
+        base,
+        "echo"
+            | "printf"
+            | "test"
+            | "["
+            | "[["
+            | ":"
+            | "cat"
+            | "export"
+            | "rm"
+            | "cp"
+            | "mv"
+            | "chmod"
+            | "chown"
+            | "mkdir"
+            | "touch"
+            | "ln"
+            | "sed"
+            | "grep"
+            | "awk"
+            | "cd"
+            | "ls"
+            | "unset"
+            | "local"
+            | "read"
+            | "sort"
+            | "head"
+            | "tail"
+            | "find"
+            | "install"
+            | "stat"
+            | "wc"
+            | "tee"
+            | "basename"
+            | "dirname"
+            | "readlink"
+            | "realpath"
+            | "envsubst"
+            | "eval"
+            | "set"
+            | "shift"
+            | "true"
+            | "false"
+            | "exit"
+            | "return"
+    )
+}
+
+fn credential_flag(flag: &str) -> bool {
+    let f = flag.trim_start_matches('-').to_ascii_lowercase();
+    ["pass", "pwd", "secret", "token", "key", "auth", "cred"]
+        .iter()
+        .any(|w| f.contains(w))
+}
+
 struct Walker<'s> {
     src: &'s str,
     facts: ShellFacts,
@@ -333,17 +392,14 @@ impl<'s> Walker<'s> {
                 prev_flag = None;
                 continue;
             }
-            if !vars.is_empty()
-                && !matches!(
-                    name.as_str(),
-                    "echo" | "printf" | "test" | "[" | "[[" | ":" | "cat" | "export"
-                )
-            {
+            if !vars.is_empty() && !is_file_utility(&name) {
                 let flag = if text.starts_with('-') && text.contains('=') {
                     text.split('=').next().map(str::to_string)
                 } else {
                     prev_flag.clone()
                 };
+                // Short boolean flags (`-f`, `-r`) of generic tools take paths, not secrets.
+                let flag = flag.filter(|f| f.starts_with("--") || credential_flag(f));
                 if let Some(flag) = flag {
                     for v in vars {
                         self.facts
@@ -600,6 +656,19 @@ mod tests {
         assert!(f.init_only.contains("ADMIN_PASSWORD"));
         assert!(!f.init_only.contains("DATA"));
         assert_eq!(f.sourced, vec!["/usr/local/lib/common.sh"]);
+    }
+
+    #[test]
+    fn file_utilities_are_not_leaks() {
+        let f = analyze_script(
+            "#!/bin/sh\nrm -f \"$NSS_WRAPPER_PASSWD\"\ncp -r \"$SECRET_DIR\" /tmp\nexec server --token \"$API_TOKEN\"\n",
+        );
+        assert!(!f.arg_leaks.contains_key("NSS_WRAPPER_PASSWD"));
+        assert!(!f.arg_leaks.contains_key("SECRET_DIR"));
+        assert_eq!(
+            f.arg_leaks.get("API_TOKEN").map(|x| x.0.as_str()),
+            Some("--token")
+        );
     }
 
     #[test]
