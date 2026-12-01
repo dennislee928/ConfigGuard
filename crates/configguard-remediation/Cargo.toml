@@ -1,0 +1,23 @@
+[package]
+name = "configguard-remediation"
+description = "ConfigGuard remediation: lifecycle classification, secret generation, planning and redacted diffs."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+configguard-domain.workspace = true
+configguard-parser.workspace = true
+configguard-analysis.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true
+getrandom.workspace = true
+zeroize.workspace = true
+similar = "3"

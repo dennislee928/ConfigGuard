@@ -23,6 +23,7 @@ configguard-domain = { path = "crates/configguard-domain", version = "0.1.0" }
 configguard-parser = { path = "crates/configguard-parser", version = "0.1.0" }
 configguard-analysis = { path = "crates/configguard-analysis", version = "0.1.0" }
 configguard-intelligence = { path = "crates/configguard-intelligence", version = "0.1.0" }
+configguard-remediation = { path = "crates/configguard-remediation", version = "0.1.0" }
 configguard-adapters = { path = "crates/configguard-adapters", version = "0.1.0" }
 configguard-core = { path = "crates/configguard-core", version = "0.1.0" }
 
