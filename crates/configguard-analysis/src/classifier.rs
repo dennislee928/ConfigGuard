@@ -145,6 +145,9 @@ pub fn classify_key(key: &str) -> Option<CredentialKind> {
     {
         return Some(CredentialKind::EncryptionKey);
     }
+    if (has("auth") || has("authentication")) && (last == "key" || last == "secret") {
+        return Some(CredentialKind::GenericSecret);
+    }
     if has("apikey")
         || contains("api_key")
         || (has("access") && has("key"))
@@ -332,6 +335,7 @@ mod tests {
             ("TLS_PRIVATE_KEY", Some(PrivateKey)),
             ("ENCRYPTION_KEY", Some(EncryptionKey)),
             ("APP_SECRET", Some(GenericSecret)),
+            ("SVC_AUTH_KEY", Some(GenericSecret)),
             ("DB_PASSWORD_FILE", None),
             ("PASSWORD_MIN_LENGTH", None),
             ("TOKEN_TTL", None),

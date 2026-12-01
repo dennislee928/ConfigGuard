@@ -16,6 +16,16 @@ pub struct SecretMount {
     pub target: Option<String>,
 }
 
+/// A `COPY`/`ADD` instruction: local sources (or another stage) copied to `dest`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CopySpec {
+    pub sources: Vec<String>,
+    pub dest: String,
+    /// `--from=<stage|image>` when copying from another stage/image.
+    pub from: Option<String>,
+    pub line: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Instruction {
     pub keyword: String,
@@ -37,6 +47,8 @@ pub struct Stage {
     pub entrypoint: Option<Vec<String>>,
     pub user: Option<String>,
     pub copies_from: Vec<String>,
+    pub copies: Vec<CopySpec>,
+    pub workdir: Option<String>,
     pub instructions: Vec<Instruction>,
 }
 
@@ -316,11 +328,30 @@ pub fn parse_dockerfile(file: &str, text: &str) -> (DockerfileModel, Vec<ConfigE
             }
             "COPY" | "ADD" => {
                 if let Some(st) = model.stages.last_mut() {
+                    let mut from = None;
+                    let mut paths = vec![];
                     for w in shell_words::split(args) {
-                        if let Some(from) = w.text.strip_prefix("--from=") {
-                            st.copies_from.push(from.to_string());
+                        if let Some(f) = w.text.strip_prefix("--from=") {
+                            st.copies_from.push(f.to_string());
+                            from = Some(f.to_string());
+                        } else if !w.text.starts_with("--") {
+                            paths.push(w.text);
                         }
                     }
+                    if paths.len() >= 2 {
+                        let dest = paths.pop().unwrap_or_default();
+                        st.copies.push(CopySpec {
+                            sources: paths,
+                            dest,
+                            from,
+                            line: lg.line,
+                        });
+                    }
+                }
+            }
+            "WORKDIR" => {
+                if let Some(st) = model.stages.last_mut() {
+                    st.workdir = Some(args.trim().to_string());
                 }
             }
             _ => {}
@@ -373,6 +404,8 @@ fn parse_from(
         entrypoint: None,
         user: None,
         copies_from: vec![],
+        copies: vec![],
+        workdir: None,
         instructions: vec![instr],
     }
 }
