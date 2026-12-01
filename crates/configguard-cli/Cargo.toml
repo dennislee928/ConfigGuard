@@ -1,0 +1,30 @@
+[package]
+name = "configguard-cli"
+description = "ConfigGuard command line: detect, explain, remediate and verify configuration secrets."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+readme = "../../README.md"
+keywords = ["security", "secrets", "docker", "compose", "sarif"]
+categories = ["command-line-utilities", "development-tools"]
+
+[[bin]]
+name = "configguard"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+configguard-domain.workspace = true
+configguard-core.workspace = true
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
