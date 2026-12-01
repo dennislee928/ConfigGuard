@@ -1,0 +1,111 @@
+---
+source: crates/configguard-cli/src/terminal/report.rs
+expression: text
+---
+ConfigGuard <version> · scanned 3 file(s)
+
+── .env
+ HIGH      CG-CRED-001  .env:2:11  API_TOKEN
+    Hardcoded credential — `API_TOKEN` (token) is hardcoded in a version-controlled file.
+    services: backend · confirmed (static_verified) · manual review
+    evidence: literal credential `API_TOKEN` at .env:2:11
+    fix: Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value.
+    id: CG-CRED-001-ca545288
+
+ HIGH      CG-AUTH-001  .env:3:15  SMTP_PASSWORD
+    Empty credential — `SMTP_PASSWORD` is set to an empty password; the service may run without authentication.
+    services: backend · unverified (inferred) · assisted fix
+    evidence: empty credential `SMTP_PASSWORD` at .env:3:15
+    fix: Set a strong generated credential, or remove the variable if authentication is handled elsewhere.
+    id: CG-AUTH-001-fe216e25
+
+── Dockerfile
+ MEDIUM    CG-EXPO-001  Dockerfile:2:5  NPM_TOKEN
+    Secret passed through build ARG/ENV — token ARG `NPM_TOKEN` is recorded in the image build history.
+    confirmed (static_verified) · assisted fix
+    evidence: ARG `NPM_TOKEN` at Dockerfile:2:15
+    fix: Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time.
+    id: CG-EXPO-001-d2dfea9f
+
+ MEDIUM    CG-EXPO-001  Dockerfile:3:5  NODE_AUTH_TOKEN
+    Secret passed through build ARG/ENV — token ENV `NODE_AUTH_TOKEN` persists in an intermediate build stage.
+    confirmed (static_verified) · assisted fix
+    evidence: ENV `NODE_AUTH_TOKEN` at Dockerfile:3:21
+    fix: Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time.
+    id: CG-EXPO-001-fa88ee5d
+
+ HIGH      CG-EXPO-001  Dockerfile:7:5  ADMIN_PASSWORD
+    Secret passed through build ARG/ENV — password ENV `ADMIN_PASSWORD` persists in the final image configuration (`docker inspect`).
+    confirmed (static_verified) · assisted fix
+    evidence: ENV `ADMIN_PASSWORD` at Dockerfile:7:20
+    fix: Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time.
+    id: CG-EXPO-001-cf12ff09
+
+ HIGH      CG-CRED-003  Dockerfile:7:20  ADMIN_PASSWORD
+    Default credential — `ADMIN_PASSWORD` uses a well-known default password.
+    confirmed (static_verified) · auto-fix available
+    evidence: default credential `ADMIN_PASSWORD` at Dockerfile:7:20
+    evidence: matches default-credential dictionary
+    fix: Generate a unique random credential per environment and rotate the deployed value.
+    id: CG-CRED-003-ef258df4
+
+── compose.yaml
+ CRITICAL  CG-CRED-003  compose.yaml:6:20  DB_PASSWORD
+    Default credential — `DB_PASSWORD` uses a well-known default password.
+    services: database · confirmed (static_verified) · auto-fix available
+    evidence: default credential `DB_PASSWORD` at compose.yaml:6:20
+    evidence: matches default-credential dictionary
+    evidence: network exposure: `database` publishes 5432:5432
+    fix: Generate a unique random credential per environment and rotate the deployed value.
+    id: CG-CRED-003-5a334736
+
+ MEDIUM    CG-CRED-005  compose.yaml:13:7  DATABASE_URL
+    Credential reused across variables — The same credential value is used by `DATABASE_URL`, `DB_PASSWORD`.
+    services: backend · confirmed (static_verified) · assisted fix
+    evidence: identical value fingerprint
+    fix: Use a distinct secret per purpose; keep a single source of truth and reference it where sharing is intended.
+    id: CG-CRED-005-af763694
+
+ HIGH      CG-CRED-006  compose.yaml:13:21  DATABASE_URL
+    Credential embedded in connection string — `DATABASE_URL` embeds a literal password in a postgres connection URL. The password is weak: appears in common password lists; only 8 characters (minimum 12); guessable (zxcvbn score 1/4).
+    services: backend · confirmed (static_verified) · auto-fix available
+    evidence: connection string `DATABASE_URL` at compose.yaml:13:21
+    fix: Build the URL from a secret reference (e.g. `postgres://app:${DB_PASSWORD}@db/app`) or pass the password separately.
+    id: CG-CRED-006-6f781af5
+
+ HIGH      CG-CRED-004  compose.yaml:14:19  JWT_SECRET
+    Unsafe credential fallback — `JWT_SECRET` falls back to a literal default when `JWT_SECRET` is unset and the default is weak or well-known.
+    services: backend · confirmed (static_verified) · auto-fix available
+    evidence: fallback `JWT_SECRET` at compose.yaml:14:19
+    fix: Use `${VAR:?VAR must be set}` so deployments fail fast when the secret is missing, and remove the literal default.
+    id: CG-CRED-004-329319de
+
+ HIGH      CG-CRED-003  compose.yaml:22:49  --requirepass
+    Default credential — `--requirepass` uses a well-known default password.
+    services: cache · confirmed (static_verified) · auto-fix available
+    evidence: default credential `--requirepass` at compose.yaml:22:49
+    evidence: matches default-credential dictionary
+    fix: Generate a unique random credential per environment and rotate the deployed value.
+    id: CG-CRED-003-81308876
+
+ HIGH      CG-EXPO-002  compose.yaml:22:49  --requirepass
+    Secret passed as a command-line argument — password is passed as command-line argument `--requirepass`, visible in process listings.
+    services: cache · confirmed (static_verified) · assisted fix
+    evidence: argument `--requirepass` at compose.yaml:22:49
+    fix: Pass the secret via a file (`*_FILE`), Compose secrets or an environment variable reference instead of an argument.
+    id: CG-EXPO-002-bbc0fa71
+
+┌─────────────────────────────────────────────────────────────────────────────────────────┐
+│ Rule          Title                                      Crit   High   Med   Low   Info │
+╞═════════════════════════════════════════════════════════════════════════════════════════╡
+│ CG-CRED-003   Default credential                         1      2      ·     ·     ·    │
+│ CG-EXPO-001   Secret passed through build ARG/ENV        ·      1      2     ·     ·    │
+│ CG-AUTH-001   Empty credential                           ·      1      ·     ·     ·    │
+│ CG-CRED-001   Hardcoded credential                       ·      1      ·     ·     ·    │
+│ CG-CRED-004   Unsafe credential fallback                 ·      1      ·     ·     ·    │
+│ CG-CRED-006   Credential embedded in connection string   ·      1      ·     ·     ·    │
+│ CG-EXPO-002   Secret passed as a command-line argument   ·      1      ·     ·     ·    │
+│ CG-CRED-005   Credential reused across variables         ·      ·      1     ·     ·    │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+Summary: 12 finding(s): 1 critical, 8 high, 3 medium, 0 low, 0 info  (11 confirmed, 1 unverified)
+Run `configguard explain <id>` for evidence, or `configguard fix --interactive` to remediate.

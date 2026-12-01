@@ -4,6 +4,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::Result;
+use configguard_core::logging::SharedRedactor;
 use configguard_core::rules;
 use configguard_core::{Finding, Workspace};
 
@@ -11,6 +12,7 @@ use super::scan::{palette, run_scan};
 use super::{Ctx, write_output};
 use crate::cli::{Cli, OutputFormat, ScanArgs};
 use crate::exit_codes::Exit;
+use crate::terminal::excerpt::masked_lines;
 use crate::terminal::style::{Palette, confidence_label, remediation_label};
 
 pub fn run(ctx: &Ctx, cli: &Cli, id: &str, path: &Path) -> Result<Exit> {
@@ -56,13 +58,19 @@ pub fn run(ctx: &Ctx, cli: &Cli, id: &str, path: &Path) -> Result<Exit> {
     let p = palette(ctx, cli);
     let mut out = String::new();
     for f in matches {
-        explain_one(&mut out, f, &ws, &p);
+        explain_one(&mut out, f, &ws, &p, &ctx.redactor);
     }
     write_output(cli, &ctx.redactor.redact_report(&out))?;
     Ok(Exit::Clean)
 }
 
-fn explain_one(out: &mut String, f: &Finding, ws: &Workspace, p: &Palette) {
+fn explain_one(
+    out: &mut String,
+    f: &Finding,
+    ws: &Workspace,
+    p: &Palette,
+    redactor: &SharedRedactor,
+) {
     let rule = rules::by_id(f.rule_id.as_str());
     let _ = writeln!(
         out,
@@ -80,7 +88,7 @@ fn explain_one(out: &mut String, f: &Finding, ws: &Workspace, p: &Palette) {
         f.subject
     );
     if let Some(src) = ws.file(&f.span.file) {
-        excerpt(out, &src.text, f, p);
+        excerpt(out, &src.text, f, p, redactor);
     }
     let _ = writeln!(out, "\n{}\n  {}", p.bold("What"), f.message);
     if let Some(r) = rule {
@@ -131,39 +139,15 @@ fn explain_one(out: &mut String, f: &Finding, ws: &Workspace, p: &Palette) {
 }
 
 /// Print the source line(s) around the finding with the value span masked.
-fn excerpt(out: &mut String, text: &str, f: &Finding, p: &Palette) {
-    let r = &f.span.byte_range;
-    if r.end > text.len() || !text.is_char_boundary(r.start) || !text.is_char_boundary(r.end) {
-        return;
-    }
-    let line_start = text[..r.start].rfind('\n').map(|i| i + 1).unwrap_or(0);
-    let line_end = text[r.end..]
-        .find('\n')
-        .map(|i| r.end + i)
-        .unwrap_or(text.len());
-    let masked_value = if f.span.byte_range.is_empty() {
-        String::new()
-    } else {
-        "•".repeat((r.end - r.start).clamp(3, 12))
-    };
-    // Only mask value spans (not key spans): if the span text equals the subject it's a key.
-    let span_text = &text[r.clone()];
-    let shown = if span_text == f.subject {
-        text[line_start..line_end].to_string()
-    } else {
-        format!(
-            "{}{}{}",
-            &text[line_start..r.start],
-            masked_value,
-            &text[r.end..line_end]
-        )
-    };
-    for (i, line) in shown.lines().enumerate() {
-        let _ = writeln!(
-            out,
-            "  {} {}",
-            p.dim(&format!("{:>4} │", f.span.line as usize + i)),
-            line
-        );
+fn excerpt(out: &mut String, text: &str, f: &Finding, p: &Palette, redactor: &SharedRedactor) {
+    if let Some((start, lines)) = masked_lines(text, f, &|l| redactor.redact(l)) {
+        for (i, line) in lines.iter().enumerate() {
+            let _ = writeln!(
+                out,
+                "  {} {}",
+                p.dim(&format!("{:>4} │", start as usize + i)),
+                line
+            );
+        }
     }
 }

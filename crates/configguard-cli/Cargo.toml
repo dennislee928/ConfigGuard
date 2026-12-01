@@ -27,6 +27,10 @@ serde_json.workspace = true
 tracing.workspace = true
 owo-colors = "4"
 indicatif = "0.18"
+ratatui = "0.30"
+crossterm = "0.29"
+comfy-table = "8"
 
 [dev-dependencies]
+insta.workspace = true
 tempfile.workspace = true

@@ -6,8 +6,10 @@ use configguard_core::logging::SharedRedactor;
 use crate::cli::{Cli, Command};
 
 mod explain;
+pub mod fix;
 mod graph;
 pub mod scan;
+mod ui;
 use crate::exit_codes::Exit;
 
 /// Shared command context.
@@ -27,7 +29,12 @@ pub fn scan_context(ctx: &Ctx, cli: &Cli) -> configguard_core::RunContext {
 
 pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
     let Some(command) = &cli.command else {
-        return not_yet("ui (interactive findings browser)");
+        if ctx.interactive {
+            return ui::run(ctx, cli, std::path::Path::new("."));
+        }
+        use clap::CommandFactory;
+        Cli::command().print_help()?;
+        return Ok(Exit::Usage);
     };
     tracing::debug!(interactive = ctx.interactive, "dispatching command");
     match command {
@@ -40,13 +47,13 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Diff { .. } => not_yet("diff"),
         Command::Apply { .. } => not_yet("apply"),
         Command::Verify { .. } => not_yet("verify"),
-        Command::Fix { .. } => not_yet("fix"),
+        Command::Fix { path, interactive } => fix::run(ctx, cli, path, *interactive, None),
         Command::Secrets(_) => not_yet("secrets"),
         Command::Rotate { .. } => not_yet("rotate"),
         Command::Rollback { .. } => not_yet("rollback"),
         Command::Transaction(_) => not_yet("transaction"),
         Command::Doctor => not_yet("doctor"),
-        Command::Ui { .. } => not_yet("ui"),
+        Command::Ui { path } => ui::run(ctx, cli, path),
         Command::Lsp => not_yet("lsp"),
     }
 }
