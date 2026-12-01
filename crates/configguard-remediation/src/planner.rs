@@ -265,7 +265,21 @@ impl<'a> Builder<'a> {
                 self.plan_connection_string(f, entry)
             }
             (EntryContext::ComposeEnvironment { .. }, _) => {
-                self.plan_compose_literal(f, entry, generate)
+                self.plan_compose_literal(f, entry, generate, &entry.key.clone())
+            }
+            (EntryContext::ComposeCommandArg { service, .. }, _) if generate => {
+                // A literal passed as `--flag value`: replace it with a generated
+                // secret. The argument exposure itself needs an image-specific fix.
+                let name = format!("{service}_{}", entry.key.trim_start_matches('-'))
+                    .to_ascii_uppercase()
+                    .replace(['-', '.'], "_");
+                self.plan_compose_literal(f, entry, true, &name);
+                self.manual(
+                    f,
+                    format!(
+                        "`{name}` is still passed on the command line of `{service}`; prefer a file-based secret supported by the image."
+                    ),
+                );
             }
             _ => {
                 self.unsupported.push((
@@ -295,13 +309,19 @@ impl<'a> Builder<'a> {
         }
     }
 
-    fn plan_compose_literal(&mut self, f: &Finding, entry: &ConfigEntry, generate: bool) {
+    fn plan_compose_literal(
+        &mut self,
+        f: &Finding,
+        entry: &ConfigEntry,
+        generate: bool,
+        name: &str,
+    ) {
         let Some(vs) = &entry.value_span else { return };
         let dotenv = self.dotenv_for(&entry.file);
         let var = if generate {
-            self.secret(f, &dotenv, &entry.key, entry.raw.as_ref(), true)
+            self.secret(f, &dotenv, name, entry.raw.as_ref(), true)
         } else {
-            let var = self.secret(f, &dotenv, &entry.key, entry.raw.as_ref(), false);
+            let var = self.secret(f, &dotenv, name, entry.raw.as_ref(), false);
             let secret_ref = format!("{dotenv}#{var}");
             let id = self.next_id("capture");
             let original = self

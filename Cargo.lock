@@ -553,6 +553,7 @@ dependencies = [
  "configguard-domain",
  "configguard-intelligence",
  "configguard-parser",
+ "configguard-remediation",
  "getrandom 0.4.3",
  "insta",
  "proptest",

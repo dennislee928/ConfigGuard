@@ -364,3 +364,136 @@ mod tests {
         ));
     }
 }
+
+/// Read a workspace-relative text file (gated). `Ok(None)` if it does not exist.
+pub fn read_text(gate: &CapabilityGate, root: &Path, rel: &str) -> Result<Option<String>, FsError> {
+    gate.require(Capability::ReadWorkspace)?;
+    let p = resolve_in_workspace(root, rel)?;
+    if !p.exists() {
+        return Ok(None);
+    }
+    fs::read_to_string(&p).map(Some).map_err(|e| FsError::Io {
+        path: rel.into(),
+        source: e,
+    })
+}
+
+/// Atomically write a workspace-relative file (gated by `WriteWorkspace`).
+/// `private` restricts permissions to the owner (files holding secrets).
+pub fn write_atomic(
+    gate: &CapabilityGate,
+    root: &Path,
+    rel: &str,
+    content: &str,
+    private: bool,
+) -> Result<(), FsError> {
+    use std::io::Write;
+    gate.require(Capability::WriteWorkspace)?;
+    let rel_path = Path::new(rel);
+    if rel_path.is_absolute()
+        || rel_path.components().any(|c| {
+            !matches!(
+                c,
+                std::path::Component::Normal(_) | std::path::Component::CurDir
+            )
+        })
+    {
+        return Err(FsError::OutsideWorkspace(rel.into()));
+    }
+    let target = root.join(rel);
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|e| FsError::Io {
+            path: rel.into(),
+            source: e,
+        })?;
+    }
+    let p = resolve_in_workspace(root, rel)?;
+    let tmp = p.with_extension(format!("cg-tmp-{}", std::process::id()));
+    let mut opts = fs::OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        let mode = if private {
+            0o600
+        } else {
+            fs::metadata(&p)
+                .map(|m| std::os::unix::fs::PermissionsExt::mode(&m.permissions()) & 0o777)
+                .unwrap_or(0o644)
+        };
+        opts.mode(mode);
+    }
+    #[cfg(not(unix))]
+    let _ = private;
+    let io = |e| FsError::Io {
+        path: rel.into(),
+        source: e,
+    };
+    let mut f = opts.open(&tmp).map_err(io)?;
+    f.write_all(content.as_bytes()).map_err(io)?;
+    f.sync_all().map_err(io)?;
+    drop(f);
+    fs::rename(&tmp, &p).map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        FsError::Io {
+            path: rel.into(),
+            source: e,
+        }
+    })
+}
+
+/// Remove a workspace-relative file (gated by `WriteWorkspace`).
+pub fn remove_file(gate: &CapabilityGate, root: &Path, rel: &str) -> Result<(), FsError> {
+    gate.require(Capability::WriteWorkspace)?;
+    let p = resolve_in_workspace(root, rel)?;
+    if p.exists() {
+        fs::remove_file(&p).map_err(|e| FsError::Io {
+            path: rel.into(),
+            source: e,
+        })?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod write_tests {
+    use super::*;
+    use configguard_domain::Profile;
+
+    #[test]
+    fn write_requires_capability_and_is_atomic() {
+        let tmp = tempfile::tempdir().unwrap();
+        let scan = CapabilityGate::for_profile(Profile::CliScan);
+        assert!(matches!(
+            write_atomic(&scan, tmp.path(), "a.env", "x", true),
+            Err(FsError::Capability(_))
+        ));
+        let apply = CapabilityGate::for_profile(Profile::ApprovedApply);
+        write_atomic(&apply, tmp.path(), "dir/a.env", "SECRET=1\n", true).unwrap();
+        assert_eq!(
+            read_text(&apply, tmp.path(), "dir/a.env")
+                .unwrap()
+                .as_deref(),
+            Some("SECRET=1\n")
+        );
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(tmp.path().join("dir/a.env"))
+                .unwrap()
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+        assert!(write_atomic(&apply, tmp.path(), "../escape", "x", false).is_err());
+        assert!(write_atomic(&apply, tmp.path(), "../../outside/dir/x", "x", false).is_err());
+        assert!(!tmp.path().join("../../outside").exists());
+        remove_file(&apply, tmp.path(), "dir/a.env").unwrap();
+        assert!(
+            read_text(&apply, tmp.path(), "dir/a.env")
+                .unwrap()
+                .is_none()
+        );
+    }
+}
