@@ -1,0 +1,15 @@
+services:
+  app:
+    image: "registry.example/app:${TAG:-latest}"
+    environment:
+      DEFAULTED: ${UNSET_VAR:-fallback-value}
+      DASH_DEFAULT: ${EMPTY_VAR-only-if-unset}
+      COLON_DEFAULT: ${EMPTY_VAR:-empty-or-unset}
+      FROM_DOTENV: ${DOTENV_VAR}
+      FROM_SHELL: ${SHELL_VAR}
+      SHELL_OVER_DOTENV: ${BOTH_VAR}
+      ALT: ${SHELL_VAR:+alternative}
+      ALT_UNSET: ${UNSET_VAR:+never}
+      NESTED: ${UNSET_VAR:-${DOTENV_VAR}-suffix}
+      ESCAPED: "price is $$5"
+      URL: postgres://user:${DB_PASS:-changeme}@db:5432/app

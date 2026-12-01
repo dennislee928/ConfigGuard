@@ -1,0 +1,9 @@
+services:
+  api:
+    image: example/api:2
+    environment:
+      LEVEL: override
+  worker:
+    environment:
+      - MODE=override
+      - EXTRA=added

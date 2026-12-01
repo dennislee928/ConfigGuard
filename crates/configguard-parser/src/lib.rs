@@ -10,6 +10,7 @@ pub mod error;
 pub mod generic;
 pub mod ir;
 pub mod limits;
+pub mod resolver;
 pub mod shell_words;
 pub mod template;
 pub mod yaml;

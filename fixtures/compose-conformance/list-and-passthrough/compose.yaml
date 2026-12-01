@@ -1,0 +1,9 @@
+services:
+  svc:
+    image: example/svc:1
+    environment:
+      - LIST_LITERAL=a=b=c
+      - "QUOTED=has spaces"
+      - PASSTHROUGH_SET
+      - PASSTHROUGH_UNSET
+      - FROM_DOTENV_PASS

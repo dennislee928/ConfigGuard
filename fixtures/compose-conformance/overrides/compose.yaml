@@ -1,0 +1,13 @@
+services:
+  api:
+    image: example/api:1
+    env_file:
+      - common.env
+      - api.env
+    environment:
+      LEVEL: base
+      KEEP: kept
+  worker:
+    image: example/worker:1
+    environment:
+      - MODE=base
