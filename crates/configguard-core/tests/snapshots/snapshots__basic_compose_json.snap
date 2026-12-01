@@ -1,0 +1,572 @@
+---
+source: crates/configguard-core/tests/snapshots.rs
+expression: v
+---
+{
+  "files_scanned": 3,
+  "files_skipped": [],
+  "findings": [
+    {
+      "affected_services": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "literal credential `API_TOKEN` at .env:2:11",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 85,
+                "start": 44
+              },
+              "column": 11,
+              "end_column": 52,
+              "end_line": 2,
+              "file": ".env",
+              "line": 2
+            }
+          }
+        }
+      ],
+      "id": "CG-CRED-001-ca545288",
+      "message": "`API_TOKEN` (token) is hardcoded in a version-controlled file.",
+      "recommendation": "Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value.",
+      "remediation": "manual_review",
+      "rule_id": "CG-CRED-001",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 85,
+          "start": 44
+        },
+        "column": 11,
+        "end_column": 52,
+        "end_line": 2,
+        "file": ".env",
+        "line": 2
+      },
+      "subject": "API_TOKEN",
+      "title": "Hardcoded credential"
+    },
+    {
+      "affected_services": [
+        "backend"
+      ],
+      "confidence": "inferred",
+      "evidence": [
+        {
+          "description": "empty credential `SMTP_PASSWORD` at .env:3:15",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 100,
+                "start": 100
+              },
+              "column": 15,
+              "end_column": 15,
+              "end_line": 3,
+              "file": ".env",
+              "line": 3
+            }
+          }
+        }
+      ],
+      "id": "CG-AUTH-001-fe216e25",
+      "message": "`SMTP_PASSWORD` is set to an empty password; the service may run without authentication.",
+      "recommendation": "Set a strong generated credential, or remove the variable if authentication is handled elsewhere.",
+      "remediation": "assisted",
+      "rule_id": "CG-AUTH-001",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 100,
+          "start": 100
+        },
+        "column": 15,
+        "end_column": 15,
+        "end_line": 3,
+        "file": ".env",
+        "line": 3
+      },
+      "subject": "SMTP_PASSWORD",
+      "title": "Empty credential"
+    },
+    {
+      "affected_services": [],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "ARG `NPM_TOKEN` at Dockerfile:2:15",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 80,
+                "start": 43
+              },
+              "column": 15,
+              "end_column": 52,
+              "end_line": 2,
+              "file": "Dockerfile",
+              "line": 2
+            }
+          }
+        }
+      ],
+      "id": "CG-EXPO-001-d2dfea9f",
+      "message": "token ARG `NPM_TOKEN` is recorded in the image build history.",
+      "recommendation": "Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time.",
+      "remediation": "assisted",
+      "rule_id": "CG-EXPO-001",
+      "severity": "medium",
+      "span": {
+        "byte_range": {
+          "end": 42,
+          "start": 33
+        },
+        "column": 5,
+        "end_column": 14,
+        "end_line": 2,
+        "file": "Dockerfile",
+        "line": 2
+      },
+      "subject": "NPM_TOKEN",
+      "title": "Secret passed through build ARG/ENV"
+    },
+    {
+      "affected_services": [],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "ENV `NODE_AUTH_TOKEN` at Dockerfile:3:21",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 111,
+                "start": 101
+              },
+              "column": 21,
+              "end_column": 31,
+              "end_line": 3,
+              "file": "Dockerfile",
+              "line": 3
+            }
+          }
+        }
+      ],
+      "id": "CG-EXPO-001-fa88ee5d",
+      "message": "token ENV `NODE_AUTH_TOKEN` persists in an intermediate build stage.",
+      "recommendation": "Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time.",
+      "remediation": "assisted",
+      "rule_id": "CG-EXPO-001",
+      "severity": "medium",
+      "span": {
+        "byte_range": {
+          "end": 100,
+          "start": 85
+        },
+        "column": 5,
+        "end_column": 20,
+        "end_line": 3,
+        "file": "Dockerfile",
+        "line": 3
+      },
+      "subject": "NODE_AUTH_TOKEN",
+      "title": "Secret passed through build ARG/ENV"
+    },
+    {
+      "affected_services": [],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "ENV `ADMIN_PASSWORD` at Dockerfile:7:20",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 170,
+                "start": 163
+              },
+              "column": 20,
+              "end_column": 27,
+              "end_line": 7,
+              "file": "Dockerfile",
+              "line": 7
+            }
+          }
+        }
+      ],
+      "id": "CG-EXPO-001-cf12ff09",
+      "message": "password ENV `ADMIN_PASSWORD` persists in the final image configuration (`docker inspect`).",
+      "recommendation": "Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time.",
+      "remediation": "assisted",
+      "rule_id": "CG-EXPO-001",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 162,
+          "start": 148
+        },
+        "column": 5,
+        "end_column": 19,
+        "end_line": 7,
+        "file": "Dockerfile",
+        "line": 7
+      },
+      "subject": "ADMIN_PASSWORD",
+      "title": "Secret passed through build ARG/ENV"
+    },
+    {
+      "affected_services": [],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "default credential `ADMIN_PASSWORD` at Dockerfile:7:20",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 170,
+                "start": 163
+              },
+              "column": 20,
+              "end_column": 27,
+              "end_line": 7,
+              "file": "Dockerfile",
+              "line": 7
+            }
+          }
+        },
+        {
+          "description": "matches default-credential dictionary",
+          "source": {
+            "kind": "rule",
+            "rule": "CG-CRED-003"
+          }
+        }
+      ],
+      "id": "CG-CRED-003-ef258df4",
+      "message": "`ADMIN_PASSWORD` uses a well-known default password.",
+      "recommendation": "Generate a unique random credential per environment and rotate the deployed value.",
+      "remediation": "auto_fix",
+      "rule_id": "CG-CRED-003",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 170,
+          "start": 163
+        },
+        "column": 20,
+        "end_column": 27,
+        "end_line": 7,
+        "file": "Dockerfile",
+        "line": 7
+      },
+      "subject": "ADMIN_PASSWORD",
+      "title": "Default credential"
+    },
+    {
+      "affected_services": [
+        "database"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "default credential `DB_PASSWORD` at compose.yaml:6:20",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 115,
+                "start": 107
+              },
+              "column": 20,
+              "end_column": 28,
+              "end_line": 6,
+              "file": "compose.yaml",
+              "line": 6
+            }
+          }
+        },
+        {
+          "description": "matches default-credential dictionary",
+          "source": {
+            "kind": "rule",
+            "rule": "CG-CRED-003"
+          }
+        },
+        {
+          "description": "network exposure: `database` publishes 5432:5432",
+          "source": {
+            "kind": "rule",
+            "rule": "CG-CRED-003"
+          }
+        }
+      ],
+      "id": "CG-CRED-003-5a334736",
+      "message": "`DB_PASSWORD` uses a well-known default password.",
+      "recommendation": "Generate a unique random credential per environment and rotate the deployed value.",
+      "remediation": "auto_fix",
+      "rule_id": "CG-CRED-003",
+      "severity": "critical",
+      "span": {
+        "byte_range": {
+          "end": 115,
+          "start": 107
+        },
+        "column": 20,
+        "end_column": 28,
+        "end_line": 6,
+        "file": "compose.yaml",
+        "line": 6
+      },
+      "subject": "DB_PASSWORD",
+      "title": "Default credential"
+    },
+    {
+      "affected_services": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "identical value fingerprint",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 225,
+                "start": 213
+              },
+              "column": 7,
+              "end_column": 19,
+              "end_line": 13,
+              "file": "compose.yaml",
+              "line": 13
+            }
+          }
+        }
+      ],
+      "id": "CG-CRED-005-af763694",
+      "message": "The same credential value is used by `DATABASE_URL`, `DB_PASSWORD`.",
+      "recommendation": "Use a distinct secret per purpose; keep a single source of truth and reference it where sharing is intended.",
+      "remediation": "assisted",
+      "rule_id": "CG-CRED-005",
+      "severity": "medium",
+      "span": {
+        "byte_range": {
+          "end": 225,
+          "start": 213
+        },
+        "column": 7,
+        "end_column": 19,
+        "end_line": 13,
+        "file": "compose.yaml",
+        "line": 13
+      },
+      "subject": "DATABASE_URL",
+      "title": "Credential reused across variables"
+    },
+    {
+      "affected_services": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "connection string `DATABASE_URL` at compose.yaml:13:21",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 270,
+                "start": 227
+              },
+              "column": 21,
+              "end_column": 64,
+              "end_line": 13,
+              "file": "compose.yaml",
+              "line": 13
+            }
+          }
+        }
+      ],
+      "id": "CG-CRED-006-6f781af5",
+      "message": "`DATABASE_URL` embeds a literal password in a postgres connection URL. The password is weak: appears in common password lists; only 8 characters (minimum 12); guessable (zxcvbn score 1/4).",
+      "recommendation": "Build the URL from a secret reference (e.g. `postgres://app:${DB_PASSWORD}@db/app`) or pass the password separately.",
+      "remediation": "auto_fix",
+      "rule_id": "CG-CRED-006",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 270,
+          "start": 227
+        },
+        "column": 21,
+        "end_column": 64,
+        "end_line": 13,
+        "file": "compose.yaml",
+        "line": 13
+      },
+      "subject": "DATABASE_URL",
+      "title": "Credential embedded in connection string"
+    },
+    {
+      "affected_services": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "fallback `JWT_SECRET` at compose.yaml:14:19",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 312,
+                "start": 289
+              },
+              "column": 19,
+              "end_column": 42,
+              "end_line": 14,
+              "file": "compose.yaml",
+              "line": 14
+            }
+          }
+        }
+      ],
+      "id": "CG-CRED-004-329319de",
+      "message": "`JWT_SECRET` falls back to a literal default when `JWT_SECRET` is unset and the default is weak or well-known.",
+      "recommendation": "Use `${VAR:?VAR must be set}` so deployments fail fast when the secret is missing, and remove the literal default.",
+      "remediation": "auto_fix",
+      "rule_id": "CG-CRED-004",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 312,
+          "start": 289
+        },
+        "column": 19,
+        "end_column": 42,
+        "end_line": 14,
+        "file": "compose.yaml",
+        "line": 14
+      },
+      "subject": "JWT_SECRET",
+      "title": "Unsafe credential fallback"
+    },
+    {
+      "affected_services": [
+        "cache"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "default credential `--requirepass` at compose.yaml:22:49",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 490,
+                "start": 482
+              },
+              "column": 49,
+              "end_column": 57,
+              "end_line": 22,
+              "file": "compose.yaml",
+              "line": 22
+            }
+          }
+        },
+        {
+          "description": "matches default-credential dictionary",
+          "source": {
+            "kind": "rule",
+            "rule": "CG-CRED-003"
+          }
+        }
+      ],
+      "id": "CG-CRED-003-81308876",
+      "message": "`--requirepass` uses a well-known default password.",
+      "recommendation": "Generate a unique random credential per environment and rotate the deployed value.",
+      "remediation": "auto_fix",
+      "rule_id": "CG-CRED-003",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 490,
+          "start": 482
+        },
+        "column": 49,
+        "end_column": 57,
+        "end_line": 22,
+        "file": "compose.yaml",
+        "line": 22
+      },
+      "subject": "--requirepass",
+      "title": "Default credential"
+    },
+    {
+      "affected_services": [
+        "cache"
+      ],
+      "confidence": "static_verified",
+      "evidence": [
+        {
+          "description": "argument `--requirepass` at compose.yaml:22:49",
+          "source": {
+            "kind": "workspace",
+            "span": {
+              "byte_range": {
+                "end": 490,
+                "start": 482
+              },
+              "column": 49,
+              "end_column": 57,
+              "end_line": 22,
+              "file": "compose.yaml",
+              "line": 22
+            }
+          }
+        }
+      ],
+      "id": "CG-EXPO-002-bbc0fa71",
+      "message": "password is passed as command-line argument `--requirepass`, visible in process listings.",
+      "recommendation": "Pass the secret via a file (`*_FILE`), Compose secrets or an environment variable reference instead of an argument.",
+      "remediation": "assisted",
+      "rule_id": "CG-EXPO-002",
+      "severity": "high",
+      "span": {
+        "byte_range": {
+          "end": 490,
+          "start": 482
+        },
+        "column": 49,
+        "end_column": 57,
+        "end_line": 22,
+        "file": "compose.yaml",
+        "line": 22
+      },
+      "subject": "--requirepass",
+      "title": "Secret passed as a command-line argument"
+    }
+  ],
+  "parse_errors": [],
+  "schema_version": "1.0",
+  "summary": {
+    "confirmed": 11,
+    "critical": 1,
+    "high": 8,
+    "info": 0,
+    "low": 0,
+    "medium": 3,
+    "total": 12,
+    "unverified": 1
+  },
+  "tool": "configguard",
+  "version": "<version>"
+}

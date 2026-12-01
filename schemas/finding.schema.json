@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dennislee928/ConfigGuard/schemas/finding.schema.json",
+  "title": "ConfigGuard scan report",
+  "description": "Output of `configguard scan --format json`. Never contains secret values.",
+  "type": "object",
+  "required": ["schema_version", "tool", "version", "files_scanned", "summary", "findings"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "tool": { "const": "configguard" },
+    "version": { "type": "string" },
+    "files_scanned": { "type": "integer", "minimum": 0 },
+    "files_skipped": { "type": "array", "items": { "type": "string" } },
+    "parse_errors": { "type": "array", "items": { "type": "string" } },
+    "summary": {
+      "type": "object",
+      "required": ["total", "critical", "high", "medium", "low", "info", "confirmed", "unverified"],
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+  },
+  "$defs": {
+    "severity": { "enum": ["info", "low", "medium", "high", "critical"] },
+    "evidenceStatus": {
+      "enum": ["runtime_verified", "static_verified", "documented", "inferred", "conflicting", "unknown"],
+      "description": "runtime_verified/static_verified/documented = confirmed; inferred/conflicting/unknown = unverified."
+    },
+    "span": {
+      "type": "object",
+      "required": ["file", "byte_range", "line", "column", "end_line", "end_column"],
+      "properties": {
+        "file": { "type": "string", "description": "Workspace-relative path with / separators" },
+        "byte_range": {
+          "type": "object",
+          "required": ["start", "end"],
+          "properties": { "start": { "type": "integer" }, "end": { "type": "integer" } }
+        },
+        "line": { "type": "integer", "minimum": 1 },
+        "column": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "end_column": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["source", "description"],
+      "properties": {
+        "source": { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" } } },
+        "description": { "type": "string" }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id", "rule_id", "title", "message", "severity", "confidence", "span", "subject",
+        "evidence", "affected_services", "remediation", "recommendation"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^CG-[A-Z]+-[0-9]{3}-[0-9a-f]{8}$" },
+        "rule_id": { "type": "string", "pattern": "^CG-[A-Z]+-[0-9]{3}$" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "confidence": { "$ref": "#/$defs/evidenceStatus" },
+        "span": { "$ref": "#/$defs/span" },
+        "subject": { "type": "string", "description": "Variable/key name, never the value" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" }, "minItems": 1 },
+        "affected_services": { "type": "array", "items": { "type": "string" } },
+        "remediation": { "enum": ["auto_fix", "assisted", "manual_review", "not_applicable"] },
+        "recommendation": { "type": "string" }
+      }
+    }
+  }
+}

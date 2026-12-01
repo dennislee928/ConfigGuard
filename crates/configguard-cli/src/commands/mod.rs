@@ -5,6 +5,7 @@ use configguard_core::logging::SharedRedactor;
 
 use crate::cli::{Cli, Command};
 
+mod explain;
 mod graph;
 pub mod scan;
 use crate::exit_codes::Exit;
@@ -32,7 +33,7 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
     match command {
         Command::Scan(args) => scan::run(ctx, cli, args, false),
         Command::Report(args) => scan::run(ctx, cli, args, true),
-        Command::Explain { .. } => not_yet("explain"),
+        Command::Explain { id, path } => explain::run(ctx, cli, id, path),
         Command::Graph { path, dot, impact } => graph::run(ctx, cli, path, *dot, impact.as_deref()),
         Command::Image(_) => not_yet("image"),
         Command::Plan(_) => not_yet("plan"),

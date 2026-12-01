@@ -54,7 +54,7 @@ pub enum FailOn {
 #[derive(Debug, Args)]
 pub struct GlobalOpts {
     /// Do not access the network or download images (overrides other network options).
-    #[arg(long, global = true, env = "CONFIGGUARD_OFFLINE")]
+    #[arg(long, global = true, env = "CONFIGGUARD_OFFLINE", value_parser = clap::builder::FalseyValueParser::new())]
     pub offline: bool,
 
     /// Image intelligence mode.
@@ -94,7 +94,7 @@ pub struct GlobalOpts {
     pub output: Option<PathBuf>,
 
     /// Disable colors.
-    #[arg(long, global = true, env = "NO_COLOR")]
+    #[arg(long, global = true, env = "NO_COLOR", value_parser = clap::builder::FalseyValueParser::new())]
     pub no_color: bool,
 
     /// Increase log verbosity (-v, -vv, -vvv). Logs go to stderr and are redacted.

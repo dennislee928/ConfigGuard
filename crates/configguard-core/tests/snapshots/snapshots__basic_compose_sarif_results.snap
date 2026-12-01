@@ -1,0 +1,454 @@
+---
+source: crates/configguard-core/tests/snapshots.rs
+expression: "v[\"runs\"][0][\"results\"]"
+---
+[
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": ".env",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 52,
+            "endLine": 2,
+            "startColumn": 11,
+            "startLine": 2
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`API_TOKEN` (token) is hardcoded in a version-controlled file. Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-001-ca545288"
+    },
+    "properties": {
+      "affectedServices": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "manual_review",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "API_TOKEN"
+    },
+    "ruleId": "CG-CRED-001",
+    "ruleIndex": 0
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": ".env",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 15,
+            "endLine": 3,
+            "startColumn": 15,
+            "startLine": 3
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`SMTP_PASSWORD` is set to an empty password; the service may run without authentication. Set a strong generated credential, or remove the variable if authentication is handled elsewhere."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-AUTH-001-fe216e25"
+    },
+    "properties": {
+      "affectedServices": [
+        "backend"
+      ],
+      "confidence": "inferred",
+      "confirmed": false,
+      "remediation": "assisted",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "SMTP_PASSWORD"
+    },
+    "ruleId": "CG-AUTH-001",
+    "ruleIndex": 8
+  },
+  {
+    "level": "warning",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "Dockerfile",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 14,
+            "endLine": 2,
+            "startColumn": 5,
+            "startLine": 2
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "token ARG `NPM_TOKEN` is recorded in the image build history. Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-EXPO-001-d2dfea9f"
+    },
+    "properties": {
+      "affectedServices": [],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "assisted",
+      "security-severity": "5.5",
+      "severity": "medium",
+      "subject": "NPM_TOKEN"
+    },
+    "ruleId": "CG-EXPO-001",
+    "ruleIndex": 10
+  },
+  {
+    "level": "warning",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "Dockerfile",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 20,
+            "endLine": 3,
+            "startColumn": 5,
+            "startLine": 3
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "token ENV `NODE_AUTH_TOKEN` persists in an intermediate build stage. Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-EXPO-001-fa88ee5d"
+    },
+    "properties": {
+      "affectedServices": [],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "assisted",
+      "security-severity": "5.5",
+      "severity": "medium",
+      "subject": "NODE_AUTH_TOKEN"
+    },
+    "ruleId": "CG-EXPO-001",
+    "ruleIndex": 10
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "Dockerfile",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 19,
+            "endLine": 7,
+            "startColumn": 5,
+            "startLine": 7
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "password ENV `ADMIN_PASSWORD` persists in the final image configuration (`docker inspect`). Use BuildKit secret mounts (`RUN --mount=type=secret,id=...`) for build-time secrets and inject runtime secrets at deploy time."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-EXPO-001-cf12ff09"
+    },
+    "properties": {
+      "affectedServices": [],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "assisted",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "ADMIN_PASSWORD"
+    },
+    "ruleId": "CG-EXPO-001",
+    "ruleIndex": 10
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "Dockerfile",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 27,
+            "endLine": 7,
+            "startColumn": 20,
+            "startLine": 7
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`ADMIN_PASSWORD` uses a well-known default password. Generate a unique random credential per environment and rotate the deployed value."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-003-ef258df4"
+    },
+    "properties": {
+      "affectedServices": [],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "auto_fix",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "ADMIN_PASSWORD"
+    },
+    "ruleId": "CG-CRED-003",
+    "ruleIndex": 2
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "compose.yaml",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 28,
+            "endLine": 6,
+            "startColumn": 20,
+            "startLine": 6
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`DB_PASSWORD` uses a well-known default password. Generate a unique random credential per environment and rotate the deployed value."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-003-5a334736"
+    },
+    "properties": {
+      "affectedServices": [
+        "database"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "auto_fix",
+      "security-severity": "9.5",
+      "severity": "critical",
+      "subject": "DB_PASSWORD"
+    },
+    "ruleId": "CG-CRED-003",
+    "ruleIndex": 2
+  },
+  {
+    "level": "warning",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "compose.yaml",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 19,
+            "endLine": 13,
+            "startColumn": 7,
+            "startLine": 13
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "The same credential value is used by `DATABASE_URL`, `DB_PASSWORD`. Use a distinct secret per purpose; keep a single source of truth and reference it where sharing is intended."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-005-af763694"
+    },
+    "properties": {
+      "affectedServices": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "assisted",
+      "security-severity": "5.5",
+      "severity": "medium",
+      "subject": "DATABASE_URL"
+    },
+    "ruleId": "CG-CRED-005",
+    "ruleIndex": 4
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "compose.yaml",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 64,
+            "endLine": 13,
+            "startColumn": 21,
+            "startLine": 13
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`DATABASE_URL` embeds a literal password in a postgres connection URL. The password is weak: appears in common password lists; only 8 characters (minimum 12); guessable (zxcvbn score 1/4). Build the URL from a secret reference (e.g. `postgres://app:${DB_PASSWORD}@db/app`) or pass the password separately."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-006-6f781af5"
+    },
+    "properties": {
+      "affectedServices": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "auto_fix",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "DATABASE_URL"
+    },
+    "ruleId": "CG-CRED-006",
+    "ruleIndex": 5
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "compose.yaml",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 42,
+            "endLine": 14,
+            "startColumn": 19,
+            "startLine": 14
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`JWT_SECRET` falls back to a literal default when `JWT_SECRET` is unset and the default is weak or well-known. Use `${VAR:?VAR must be set}` so deployments fail fast when the secret is missing, and remove the literal default."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-004-329319de"
+    },
+    "properties": {
+      "affectedServices": [
+        "backend"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "auto_fix",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "JWT_SECRET"
+    },
+    "ruleId": "CG-CRED-004",
+    "ruleIndex": 3
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "compose.yaml",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 57,
+            "endLine": 22,
+            "startColumn": 49,
+            "startLine": 22
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "`--requirepass` uses a well-known default password. Generate a unique random credential per environment and rotate the deployed value."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-CRED-003-81308876"
+    },
+    "properties": {
+      "affectedServices": [
+        "cache"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "auto_fix",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "--requirepass"
+    },
+    "ruleId": "CG-CRED-003",
+    "ruleIndex": 2
+  },
+  {
+    "level": "error",
+    "locations": [
+      {
+        "physicalLocation": {
+          "artifactLocation": {
+            "uri": "compose.yaml",
+            "uriBaseId": "%SRCROOT%"
+          },
+          "region": {
+            "endColumn": 57,
+            "endLine": 22,
+            "startColumn": 49,
+            "startLine": 22
+          }
+        }
+      }
+    ],
+    "message": {
+      "text": "password is passed as command-line argument `--requirepass`, visible in process listings. Pass the secret via a file (`*_FILE`), Compose secrets or an environment variable reference instead of an argument."
+    },
+    "partialFingerprints": {
+      "configguard/v1": "CG-EXPO-002-bbc0fa71"
+    },
+    "properties": {
+      "affectedServices": [
+        "cache"
+      ],
+      "confidence": "static_verified",
+      "confirmed": true,
+      "remediation": "assisted",
+      "security-severity": "8.0",
+      "severity": "high",
+      "subject": "--requirepass"
+    },
+    "ruleId": "CG-EXPO-002",
+    "ruleIndex": 11
+  }
+]
