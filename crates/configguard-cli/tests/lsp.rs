@@ -162,10 +162,13 @@ fn diagnostics_hover_actions_and_fix_over_lsp() {
     assert_eq!(init["result"]["serverInfo"]["name"], "configguard");
     lsp.send(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
 
-    let compose_uri = uri(&dir.join("compose.yaml"));
+    // Match by file name and reuse the server's own URI (encoding differs per platform).
     let diag = lsp.wait_notification("textDocument/publishDiagnostics", |p| {
-        p["uri"] == json!(compose_uri.clone())
+        p["uri"]
+            .as_str()
+            .is_some_and(|u| u.ends_with("/compose.yaml"))
     });
+    let compose_uri = diag["params"]["uri"].as_str().unwrap().to_string();
     let diags = diag["params"]["diagnostics"].as_array().unwrap().clone();
     assert!(
         diags.iter().any(|d| d["code"] == "CG-CRED-003"),
