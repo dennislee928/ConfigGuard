@@ -15,6 +15,8 @@ pub enum Exit {
     Internal = 3,
     /// Operation refused by a policy or capability gate.
     Denied = 4,
+    /// Verification could not be decided (never treated as success).
+    Inconclusive = 5,
 }
 
 impl From<Exit> for ExitCode {

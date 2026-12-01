@@ -14,6 +14,7 @@ pub mod reporting;
 pub mod run;
 pub mod scan;
 pub mod sync;
+pub mod verify;
 pub mod workspace;
 
 /// Re-exports for front-ends (CLI/LSP must not depend on parser/analysis directly).

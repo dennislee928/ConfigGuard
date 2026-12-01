@@ -29,7 +29,7 @@ mitigation that must exist before each capability ships.
 | Threat | Mitigation | Priority | Status |
 |---|---|---|---|
 | Secret in logs / reports / diagnostics | `SecretValue` (no plaintext Debug/Display/Serialize), central `Redactor`, redacting log writer, findings carry variable *names* only | P0 | Phase 0 ✔ |
-| Malicious Docker image | Never auto-execute; runtime checks only with `--sandbox` in an isolated container/VM | P0 | Phase 6 |
+| Malicious Docker image | Never auto-execute; runtime checks only with `--sandbox`, in an isolated Compose project with loopback-only random ports, torn down with volumes afterwards | P0 | Phase 6 ✔ |
 | Malicious config file (parser DoS) | File size limit, recursion/depth limits, fuzzing of every parser | P0 | Phase 1 ✔ |
 | Registry metadata SSRF | Scheme allow-list (https), redirect limit, block private/link-local IPs, `--offline` override | P0 | Phase 3 ✔ |
 | Image layer path traversal | Safe tar extraction: reject `..`, absolute paths, device files; extract to memory/temp root only | P0 | Phase 3 ✔ |

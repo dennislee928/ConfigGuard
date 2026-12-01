@@ -206,3 +206,47 @@ fn scan_profile_cannot_write() {
     );
     assert!(apply(&ctx, &dir, &p, true).is_err());
 }
+
+#[test]
+fn image_defaults_get_inserted_for_every_variable() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("p");
+    copy_dir(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/vulnerable/image-context"),
+        &dir,
+    );
+    let red = SharedRedactor::new();
+    let ctx = RunContext::new(Profile::CliScan, red.clone());
+    let (ws, report) = scan(&ctx, &dir, &LoadOptions::default()).unwrap();
+    let img: Vec<_> = report
+        .findings
+        .iter()
+        .filter(|f| f.rule_id.as_str() == "CG-IMG-001")
+        .cloned()
+        .collect();
+    assert_eq!(img.len(), 2);
+    let p = plan(
+        &ws,
+        &img,
+        Target {
+            provider: Provider::Local,
+            repository: None,
+            environment: None,
+        },
+    );
+    apply(
+        &RunContext::new(Profile::ApprovedApply, red),
+        &dir,
+        &p,
+        true,
+    )
+    .unwrap();
+    let (_, after) = scan(&ctx, &dir, &LoadOptions::default()).unwrap();
+    assert!(
+        !after
+            .findings
+            .iter()
+            .any(|f| f.rule_id.as_str() == "CG-IMG-001"),
+        "image defaults still in effect"
+    );
+}

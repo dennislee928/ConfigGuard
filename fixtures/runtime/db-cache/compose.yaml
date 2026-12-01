@@ -1,0 +1,15 @@
+# Runtime verification fixture (fake credentials). Used by the docker-gated
+# runtime test and the E2E workflow.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: admin123
+    ports:
+      - "5432:5432"
+  cache:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "password"]
+    ports:
+      - "6379:6379"

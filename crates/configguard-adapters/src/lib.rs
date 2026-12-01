@@ -3,6 +3,7 @@
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
 pub mod cache;
+pub mod docker;
 pub mod fs;
 pub mod image;
 pub mod layers;

@@ -112,6 +112,13 @@ impl<'a> Builder<'a> {
                 ids.push(f.id.0.clone());
                 return true;
             }
+            // Two insertions at the same point (e.g. two variables added to one
+            // service's environment): concatenate them.
+            if e.start == e.end {
+                existing.replacement.extend(e.replacement);
+                ids.push(f.id.0.clone());
+                return true;
+            }
             return false;
         }
         if list.iter().any(|(x, _)| x.start < e.end && e.start < x.end) {

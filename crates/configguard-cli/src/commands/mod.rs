@@ -59,7 +59,9 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Apply { path, plan, yes } => {
             remediate::run_apply(ctx, cli, path, plan.as_ref(), *yes)
         }
-        Command::Verify { .. } => not_yet("verify"),
+        Command::Verify { path, level, plan } => {
+            remediate::run_verify(ctx, cli, path, *level, plan.as_ref(), None)
+        }
         Command::Fix {
             path,
             interactive,

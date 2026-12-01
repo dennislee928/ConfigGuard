@@ -598,3 +598,82 @@ pub fn run_sync(
         }
     }
 }
+
+pub fn run_verify(
+    ctx: &Ctx,
+    cli: &Cli,
+    path: &Path,
+    level: crate::cli::VerifyLevel,
+    plan: Option<&PathBuf>,
+    repo: Option<String>,
+) -> Result<Exit> {
+    use configguard_core::verify::{Verdict, VerifyLevel, VerifyOptions, verify};
+    let root = path.canonicalize()?;
+    let plan_file = plan_path(&root, plan);
+    let p = if plan_file.exists() {
+        Some(load_plan(&plan_file)?)
+    } else {
+        None
+    };
+    let mut levels = vec![VerifyLevel::Static];
+    match level {
+        crate::cli::VerifyLevel::Static => {}
+        crate::cli::VerifyLevel::Build => levels.push(VerifyLevel::Build),
+        crate::cli::VerifyLevel::Runtime => levels.push(VerifyLevel::Runtime),
+        crate::cli::VerifyLevel::Ci => levels.push(VerifyLevel::Ci),
+    }
+    let mut run = RunContext::new(Profile::CliScan, ctx.redactor.clone());
+    run.gate.set_offline(cli.global.offline);
+    if levels.iter().any(|l| {
+        matches!(
+            l,
+            VerifyLevel::Build | VerifyLevel::Runtime | VerifyLevel::Ci
+        )
+    }) {
+        run.gate.grant(Capability::ExecuteLocalProcess);
+    }
+    if levels.contains(&VerifyLevel::Build) {
+        run.gate
+            .grant(Capability::ReadImageMetadata)
+            .grant(Capability::DownloadImageLayers);
+    }
+    if cli.global.sandbox {
+        run.gate.grant(Capability::ExecuteSandbox);
+    }
+    let opts = VerifyOptions {
+        levels,
+        plan: p,
+        repository: repo,
+        path_var: std::env::var("PATH").unwrap_or_default(),
+    };
+    let report = verify(&run, &root, &opts)?;
+    let pal = palette(ctx, cli);
+    if cli.global.format == Some(crate::cli::OutputFormat::Json) {
+        write_output(cli, &(serde_json::to_string_pretty(&report.checks)? + "\n"))?;
+    } else {
+        let mut out = String::new();
+        for c in &report.checks {
+            let mark = match c.status {
+                configguard_core::verify::VerifyStatus::Pass => pal.ok("PASS"),
+                configguard_core::verify::VerifyStatus::Fail => pal.bold("FAIL"),
+                configguard_core::verify::VerifyStatus::Unknown => pal.dim("UNKNOWN"),
+                configguard_core::verify::VerifyStatus::Skipped => pal.dim("SKIP"),
+            };
+            let _ = writeln!(
+                out,
+                "{mark:<8} {:<8} {} — {}",
+                format!("{:?}", c.level).to_lowercase(),
+                c.title,
+                c.detail
+            );
+        }
+        let verdict = report.verdict();
+        let _ = writeln!(out, "\nVerdict: {verdict:?}");
+        write_output(cli, &out)?;
+    }
+    Ok(match report.verdict() {
+        Verdict::Verified => Exit::Clean,
+        Verdict::Failed => Exit::Findings,
+        Verdict::Inconclusive => Exit::Inconclusive,
+    })
+}

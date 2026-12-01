@@ -19,7 +19,9 @@ pub fn masked_lines(
         .map(|i| r.end + i)
         .unwrap_or(text.len());
     let span_text = &text[r.clone()];
-    let shown = if span_text == f.subject || r.is_empty() {
+    // A span directly followed by `:` is a YAML key (e.g. a service name): not a value.
+    let is_key = span_text == f.subject || text[r.end..].starts_with(':');
+    let shown = if is_key || r.is_empty() {
         // Key span: keep the key and its separator, mask whatever follows on the line.
         let rest = &text[r.end..line_end];
         let sep_len = rest

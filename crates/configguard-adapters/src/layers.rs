@@ -217,6 +217,61 @@ fn read_tar<R: Read>(
     Ok(())
 }
 
+/// Search every regular file (up to `limits.max_file_bytes * 16`) of one layer
+/// for any of `needles`. Returns matching paths (never the values).
+pub fn find_values_in_layer(
+    bytes: &[u8],
+    needles: &[&[u8]],
+    limits: &LayerLimits,
+    seen: &mut LayerFiles,
+) -> Result<Vec<String>, LayerError> {
+    let remaining = limits.max_total_bytes.saturating_sub(seen.bytes_seen);
+    let started = Instant::now();
+    let mut hits = vec![];
+    let reader: Box<dyn Read> = if bytes.starts_with(&[0x1f, 0x8b]) {
+        Box::new(GzDecoder::new(bytes).take(remaining + 1))
+    } else {
+        Box::new(bytes.take(remaining + 1))
+    };
+    let mut archive = tar::Archive::new(reader);
+    let entries = archive
+        .entries()
+        .map_err(|e| LayerError::Malformed(e.to_string()))?;
+    for entry in entries {
+        if started.elapsed() > limits.timeout {
+            return Err(LayerError::Timeout);
+        }
+        let mut entry = entry.map_err(|e| LayerError::Malformed(e.to_string()))?;
+        seen.entries_seen += 1;
+        if seen.entries_seen > limits.max_entries {
+            return Err(LayerError::TooManyEntries(limits.max_entries));
+        }
+        let size = entry.header().size().unwrap_or(0);
+        seen.bytes_seen += size;
+        if seen.bytes_seen > limits.max_total_bytes {
+            return Err(LayerError::TooLarge(limits.max_total_bytes));
+        }
+        if !entry.header().entry_type().is_file() || size > limits.max_file_bytes * 16 {
+            continue;
+        }
+        let path = entry
+            .path()
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let mut buf = Vec::with_capacity(size as usize);
+        if entry.read_to_end(&mut buf).is_err() {
+            continue;
+        }
+        if needles
+            .iter()
+            .any(|n| !n.is_empty() && buf.windows(n.len()).any(|w| w == *n))
+        {
+            hits.push(normalize(&path).unwrap_or(path));
+        }
+    }
+    Ok(hits)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,5 +361,33 @@ mod tests {
         let mut acc = LayerFiles::default();
         let sel = script_selector(vec![]);
         assert!(apply_layer(&gz, &mut acc, &limits, &sel).is_err());
+    }
+
+    #[test]
+    fn finds_values_anywhere() {
+        let layer = tar_with(
+            &[
+                ("etc/leak", b"x=Zq81vN2pLx0RtYc7\n"),
+                ("bin/app", b"\0\x01binary Zq81vN2pLx0RtYc7"),
+            ],
+            &[],
+        );
+        let mut seen = LayerFiles::default();
+        let hits = find_values_in_layer(
+            &layer,
+            &[b"Zq81vN2pLx0RtYc7"],
+            &LayerLimits::default(),
+            &mut seen,
+        )
+        .unwrap();
+        assert_eq!(hits, vec!["/etc/leak", "/bin/app"]);
+        let none = find_values_in_layer(
+            &layer,
+            &[b"absent-value"],
+            &LayerLimits::default(),
+            &mut LayerFiles::default(),
+        )
+        .unwrap();
+        assert!(none.is_empty());
     }
 }

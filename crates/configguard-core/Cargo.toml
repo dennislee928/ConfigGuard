@@ -17,6 +17,7 @@ configguard-analysis.workspace = true
 configguard-adapters.workspace = true
 configguard-intelligence.workspace = true
 configguard-remediation.workspace = true
+configguard-verification.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
@@ -27,6 +28,7 @@ tracing-subscriber.workspace = true
 [dev-dependencies]
 insta.workspace = true
 configguard-remediation.workspace = true
+configguard-verification.workspace = true
 tempfile.workspace = true
 serde_json.workspace = true
 proptest.workspace = true
