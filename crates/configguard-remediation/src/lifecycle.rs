@@ -19,6 +19,8 @@ pub enum Strategy {
     BuildSecret,
     /// Store in the CI provider and reference it.
     CiSecret,
+    /// Long-lived cloud credential in CI: replace with OIDC federation.
+    MigrateToOidc,
     ManualReview,
 }
 
@@ -42,6 +44,7 @@ pub fn classify(f: &Finding) -> Strategy {
     );
     match f.rule_id.as_str() {
         "CG-CRED-010" => Strategy::Reissue,
+        "CG-CI-001" if is_cloud_credential(&f.subject) => Strategy::MigrateToOidc,
         "CG-CI-001" => Strategy::CiSecret,
         "CG-EXPO-001" => Strategy::BuildSecret,
         "CG-CRED-002" | "CG-CRED-003" | "CG-CRED-004" | "CG-AUTH-001" | "CG-CRED-006"
@@ -70,6 +73,17 @@ pub fn classify(f: &Finding) -> Strategy {
         }
         _ => Strategy::ManualReview,
     }
+}
+
+/// Cloud deployment credentials that CI providers can replace with OIDC.
+pub fn is_cloud_credential(name: &str) -> bool {
+    let n = name.to_ascii_uppercase();
+    (n.starts_with("AWS_") && (n.contains("SECRET") || n.contains("ACCESS_KEY")))
+        || n.starts_with("AZURE_CLIENT_SECRET")
+        || n.contains("ARM_CLIENT_SECRET")
+        || n.starts_with("GOOGLE_CREDENTIALS")
+        || n.starts_with("GCP_SA_KEY")
+        || n.contains("SERVICE_ACCOUNT_KEY")
 }
 
 #[cfg(test)]
@@ -130,6 +144,14 @@ mod tests {
         assert_eq!(
             classify(&f("CG-CRED-005", StaticVerified, "X")),
             Strategy::ManualReview
+        );
+        assert_eq!(
+            classify(&f("CG-CI-001", StaticVerified, "AWS_SECRET_ACCESS_KEY")),
+            Strategy::MigrateToOidc
+        );
+        assert_eq!(
+            classify(&f("CG-CI-001", StaticVerified, "NPM_TOKEN")),
+            Strategy::CiSecret
         );
     }
 }

@@ -230,6 +230,16 @@ impl<'a> Builder<'a> {
                 );
             }
             Strategy::CiSecret => return self.plan_ci(f, entry),
+            Strategy::MigrateToOidc => {
+                self.manual(
+                    f,
+                    format!(
+                        "`{}` is a long-lived cloud credential: configure OIDC federation for this workflow (e.g. `aws-actions/configure-aws-credentials` with `role-to-assume` and `permissions: id-token: write`), then delete the static key at the provider.",
+                        f.subject
+                    ),
+                );
+                return self.plan_ci(f, entry);
+            }
             Strategy::ManualReview => {
                 self.unsupported
                     .push((f.id.0.clone(), "lifecycle requires manual review".into()));
