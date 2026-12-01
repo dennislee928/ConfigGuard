@@ -28,6 +28,9 @@ pub struct LoadOptions {
     pub shell_env: BTreeMap<String, String>,
     /// Image intelligence settings.
     pub intelligence: crate::intelligence::IntelligenceOptions,
+    /// In-memory contents (e.g. unsaved editor buffers) that replace or add
+    /// workspace-relative files during analysis.
+    pub overlays: BTreeMap<String, String>,
 }
 
 #[derive(Debug)]
@@ -83,7 +86,18 @@ impl Workspace {
             exclude: opts.exclude.clone(),
             ..Default::default()
         };
-        let ws = read_workspace(&ctx.gate, path, &read)?;
+        let mut ws = read_workspace(&ctx.gate, path, &read)?;
+        for (rel, text) in &opts.overlays {
+            match ws.files.iter_mut().find(|f| &f.path == rel) {
+                Some(f) => f.text = text.clone(),
+                None => {
+                    if let Some(kind) = configguard_parser::classify(rel) {
+                        ws.files
+                            .push(SourceFile::new(rel.clone(), kind, text.clone()));
+                    }
+                }
+            }
+        }
         let parsed: Vec<ParsedFile> = ws.files.iter().map(parse_file).collect();
         // Register credential values with the redactor before any further processing.
         for p in &parsed {

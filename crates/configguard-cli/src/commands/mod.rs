@@ -99,7 +99,11 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Transaction(cmd) => remediate::run_transaction(ctx, cli, cmd),
         Command::Doctor => not_yet("doctor"),
         Command::Ui { path } => ui::run(ctx, cli, path),
-        Command::Lsp => not_yet("lsp"),
+        Command::Lsp => {
+            // stdout carries the protocol: logs must stay on stderr (they do).
+            configguard_lsp::serve_stdio()?;
+            Ok(Exit::Clean)
+        }
     }
 }
 
