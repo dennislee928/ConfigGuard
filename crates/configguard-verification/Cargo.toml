@@ -1,0 +1,19 @@
+[package]
+name = "configguard-verification"
+description = "ConfigGuard verification: static, build and runtime (protocol-level authentication) checks."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+configguard-domain.workspace = true
+serde.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+getrandom.workspace = true
+base64 = "0.22"
