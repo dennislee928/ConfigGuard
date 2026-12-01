@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use configguard_domain::{
     Capability, CapabilityError, CapabilityGate, EvidenceRef, EvidenceSource, ImageIdentity,
-    SecretValue,
+    ImageProvenance, SecretValue,
 };
 use configguard_intelligence::evidence::{EnvEvidence, FileOrigin, ImageFile};
 use configguard_intelligence::{ImageEvidence, ImageRef};
@@ -94,6 +94,31 @@ pub fn evidence_from_config(
             });
         }
     }
+    // L2: OCI source/revision labels.
+    let label = |k: &str| {
+        cfg.get("Labels")
+            .and_then(|l| l.get(k))
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    };
+    let source = label("org.opencontainers.image.source");
+    let revision = label("org.opencontainers.image.revision");
+    let provenance = (source.is_some() || revision.is_some()).then(|| ImageProvenance {
+        evidence: vec![EvidenceRef {
+            source: EvidenceSource::Provenance {
+                image: identity.reference.clone(),
+                digest: identity.digest.clone(),
+            },
+            description: "OCI source/revision labels".into(),
+        }],
+        source,
+        revision,
+        attested: false,
+    });
+    let mut levels = vec!["L1".to_string()];
+    if provenance.is_some() {
+        levels.push("L2".into());
+    }
     Ok(ImageEvidence {
         identity,
         env,
@@ -105,7 +130,19 @@ pub fn evidence_from_config(
             .filter(|s| !s.is_empty())
             .map(str::to_string),
         files: BTreeMap::new(),
-        levels: vec!["L1".into()],
+        levels,
+        provenance,
+    })
+}
+
+/// L2: whether an image index publishes a provenance attestation for `digest`
+/// (BuildKit `attestation-manifest` entries referencing the image manifest).
+pub fn index_attests(index: &oci_client::manifest::OciImageIndex, digest: &str) -> bool {
+    index.manifests.iter().any(|m| {
+        m.annotations.as_ref().is_some_and(|a| {
+            a.get("vnd.docker.reference.type").map(String::as_str) == Some("attestation-manifest")
+                && a.get("vnd.docker.reference.digest").map(String::as_str) == Some(digest)
+        })
     })
 }
 
@@ -188,6 +225,25 @@ pub fn collect_from_registry(
             platform: Some("linux/amd64".into()),
         };
         let mut ev = evidence_from_config(identity, &config)?;
+        // L2: attestation manifests live in the (multi-platform) image index.
+        if let Ok((oci_client::manifest::OciManifest::ImageIndex(index), _)) =
+            client.pull_manifest(&reference, &auth).await
+            && let Some(d) = ev.identity.digest.clone()
+            && index_attests(&index, &d)
+        {
+            let p = ev.provenance.get_or_insert_with(ImageProvenance::default);
+            p.attested = true;
+            p.evidence.push(EvidenceRef {
+                source: EvidenceSource::Provenance {
+                    image: r.to_string(),
+                    digest: Some(d),
+                },
+                description: "image index publishes a provenance attestation manifest".into(),
+            });
+            if !ev.levels.iter().any(|l| l == "L2") {
+                ev.levels.push("L2".into());
+            }
+        }
         if opts.deep {
             let mut files = LayerFiles::default();
             let select = script_selector(wanted_paths(&ev));
@@ -326,6 +382,32 @@ mod tests {
         assert_eq!(ev.entrypoint, vec!["/entry.sh"]);
         assert_eq!(ev.workdir.as_deref(), Some("/app"));
         assert!(!format!("{ev:?}").contains("changeme"));
+    }
+
+    #[test]
+    fn provenance_from_labels_and_index() {
+        let cfg = r#"{"config":{"Labels":{"org.opencontainers.image.source":"https://github.com/x/y","org.opencontainers.image.revision":"abc123"}}}"#;
+        let ev = evidence_from_config(
+            ImageIdentity {
+                reference: "x".into(),
+                digest: Some("sha256:img".into()),
+                platform: None,
+            },
+            cfg,
+        )
+        .unwrap();
+        let p = ev.provenance.unwrap();
+        assert_eq!(p.source.as_deref(), Some("https://github.com/x/y"));
+        assert!(ev.levels.contains(&"L2".to_string()));
+        let index: oci_client::manifest::OciImageIndex = serde_json::from_str(
+            r#"{"schemaVersion":2,"manifests":[
+              {"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"sha256:img","size":1},
+              {"mediaType":"application/vnd.oci.image.manifest.v1+json","digest":"sha256:att","size":1,
+               "annotations":{"vnd.docker.reference.type":"attestation-manifest","vnd.docker.reference.digest":"sha256:img"}}]}"#,
+        )
+        .unwrap();
+        assert!(index_attests(&index, "sha256:img"));
+        assert!(!index_attests(&index, "sha256:other"));
     }
 
     #[test]

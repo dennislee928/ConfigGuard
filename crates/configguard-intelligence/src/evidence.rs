@@ -39,6 +39,8 @@ pub struct ImageEvidence {
     pub files: BTreeMap<String, ImageFile>,
     /// Evidence levels consulted (L0..L6).
     pub levels: Vec<String>,
+    /// L2 provenance, when known.
+    pub provenance: Option<configguard_domain::ImageProvenance>,
 }
 
 impl ImageEvidence {
@@ -180,6 +182,7 @@ pub fn from_build_context(
         workdir,
         files,
         levels: vec!["L0".into()],
+        provenance: None,
     };
     for e in &stage.envs {
         if let Some(v) = e.literal() {

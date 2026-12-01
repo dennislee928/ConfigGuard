@@ -17,8 +17,8 @@ pub mod severity;
 pub use capability::{Capability, CapabilityError, CapabilityGate, Profile};
 pub use contract::{
     CredentialBinding, CredentialContract, CredentialRole, CredentialSource,
-    DefaultCredentialState, DefaultStrength, ImageIdentity, LifecycleStrategy, SecurityClaim,
-    SecurityPredicate,
+    DefaultCredentialState, DefaultStrength, ImageIdentity, ImageProvenance, LifecycleStrategy,
+    SecurityClaim, SecurityPredicate,
 };
 pub use error::DomainError;
 pub use evidence::{EvidenceRef, EvidenceSource, EvidenceStatus};

@@ -448,6 +448,7 @@ pub fn infer_contract(ev: &ImageEvidence) -> CredentialContract {
     levels.dedup();
     CredentialContract {
         subject: ev.identity.clone(),
+        provenance: ev.provenance.clone(),
         credentials,
         claims,
         evidence_levels: levels,

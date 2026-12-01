@@ -122,6 +122,7 @@ mod tests {
                 digest: digest.map(str::to_string),
                 platform: None,
             },
+            provenance: None,
             credentials: vec![],
             claims: vec![],
             evidence_levels: vec!["L1".into()],

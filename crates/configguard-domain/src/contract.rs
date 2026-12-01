@@ -150,9 +150,22 @@ pub struct SecurityClaim {
     pub evidence: Vec<EvidenceRef>,
 }
 
+/// L2 provenance: where the image was built from, and whether a build
+/// attestation is published for it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageProvenance {
+    pub source: Option<String>,
+    pub revision: Option<String>,
+    /// A provenance attestation manifest references this image digest.
+    pub attested: bool,
+    pub evidence: Vec<EvidenceRef>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CredentialContract {
     pub subject: ImageIdentity,
+    #[serde(default)]
+    pub provenance: Option<ImageProvenance>,
     pub credentials: Vec<CredentialBinding>,
     pub claims: Vec<SecurityClaim>,
     /// Evidence levels consulted (L0..L6).
@@ -206,6 +219,7 @@ mod tests {
                 digest: None,
                 platform: None,
             },
+            provenance: None,
             credentials: vec![CredentialBinding {
                 id: "APP_PASSWORD".into(),
                 role: CredentialRole::Password,

@@ -98,6 +98,22 @@ pub fn render(c: &CredentialContract, source: &str, p: &Palette) -> String {
             c.analysis_version
         ))
     );
+    if let Some(pv) = &c.provenance {
+        let _ = writeln!(
+            out,
+            "{}",
+            p.dim(&format!(
+                "provenance: source {} · revision {} · attestation {}",
+                pv.source.as_deref().unwrap_or("?"),
+                pv.revision.as_deref().unwrap_or("?"),
+                if pv.attested {
+                    "published"
+                } else {
+                    "not found"
+                }
+            ))
+        );
+    }
     let _ = writeln!(out, "\n{}", p.bold("Credentials"));
     if c.credentials.is_empty() {
         let _ = writeln!(out, "  (none found)");
