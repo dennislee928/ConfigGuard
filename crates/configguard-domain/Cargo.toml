@@ -1,0 +1,24 @@
+[package]
+name = "configguard-domain"
+description = "ConfigGuard domain model: secrets, findings, evidence and credential contracts (no I/O)."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+secrecy.workspace = true
+zeroize.workspace = true
+sha2.workspace = true
+hmac.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+serde_json.workspace = true
