@@ -30,17 +30,7 @@ allow = [
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
-# Architecture rule: the pure domain crate must not pull in I/O stacks.
-deny = [
-  { crate = "tokio", wrappers = [
-      "configguard-adapters", "configguard-core", "configguard-lsp", "configguard-cli",
-      "configguard-intelligence", "configguard-verification",
-      "tower-lsp-server", "reqwest", "hyper", "hyper-util", "h2", "tower", "bollard",
-      "oci-client", "testcontainers", "tokio-util", "tokio-rustls", "hyper-rustls",
-      "tokio-stream", "notify", "bollard-stubs", "tower-http", "hyperlocal",
-      "async-compression", "ls-types",
-  ] },
-]
+# Architecture rules are enforced by crates/configguard-core/tests/architecture.rs
 
 [sources]
 unknown-registry = "deny"
