@@ -1,0 +1,57 @@
+name: Action release
+
+# Mirrors integrations/github-action/ to the public action repository
+# (dennislee928/configguard-action) — the Marketplace requires action.yml at
+# the root of a repo that contains no workflow files — pins the CLI version,
+# and moves the major tag (v1).
+#
+# Requires secret ACTION_MIRROR_TOKEN: fine-grained PAT with
+# "Contents: read and write" on dennislee928/configguard-action only.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v0.1.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TOKEN: ${{ secrets.ACTION_MIRROR_TOKEN }}
+    steps:
+      - name: Check configuration
+        id: cfg
+        run: |
+          if [ -z "$TOKEN" ]; then echo "ACTION_MIRROR_TOKEN not set; skipping."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "invalid tag $TAG"; exit 1 ;; esac
+          if [ "${{ github.event.release.prerelease }}" = "true" ]; then echo "prerelease; skipping."; echo "skip=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v7
+        if: steps.cfg.outputs.skip != 'true'
+      - name: Publish to dennislee928/configguard-action
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          git clone "https://x-access-token:${TOKEN}@github.com/dennislee928/configguard-action.git" mirror
+          find mirror -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R integrations/github-action/. mirror/
+          # Pin the default CLI version to this release.
+          sed -i "0,/default: latest/s//default: ${TAG}/" mirror/action.yml
+          test ! -d mirror/.github/workflows   # Marketplace: no workflow files
+          cd mirror
+          git config user.name "configguard-release"
+          git config user.email "configguard-release@users.noreply.github.com"
+          git add -A
+          git commit -m "Release ${TAG}" || echo "no changes"
+          major="${TAG%%.*}"
+          git tag -f "$TAG"
+          git tag -f "$major"
+          git push origin HEAD:main
+          git push -f origin "$TAG" "$major"

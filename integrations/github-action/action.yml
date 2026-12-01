@@ -1,0 +1,96 @@
+name: ConfigGuard Secret Scan
+description: Find hardcoded, weak and default credentials in Compose, Dockerfiles, .env and CI config; report SARIF to code scanning.
+author: ConfigGuard
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Directory or file to scan.
+    default: "."
+  version:
+    description: ConfigGuard CLI version to install (e.g. `v0.1.0`) or `latest`.
+    default: latest
+  fail-on:
+    description: Fail the step when a finding has at least this severity (info, low, medium, high, critical, never).
+    default: high
+  intelligence:
+    description: "`off` (default, no network) or `auto` (also read image metadata from registries)."
+    default: "off"
+  upload-sarif:
+    description: "Upload the SARIF report to GitHub code scanning (needs `security-events: write`)."
+    default: "true"
+  sarif-category:
+    description: Code scanning category for the uploaded SARIF.
+    default: configguard
+  args:
+    description: Extra arguments passed to `configguard scan` (e.g. `--exclude 'test/**'`).
+    default: ""
+  binary:
+    description: Use an existing `configguard` binary instead of downloading a release (advanced/testing).
+    default: ""
+  token:
+    description: Token used to download the release and verify its attestation.
+    default: ${{ github.token }}
+
+outputs:
+  findings-count:
+    description: Number of findings in the report.
+    value: ${{ steps.scan.outputs.findings-count }}
+  sarif-file:
+    description: Path to the SARIF report.
+    value: ${{ steps.scan.outputs.sarif-file }}
+  exit-code:
+    description: "Exit code of the scan: 0 clean, 1 findings at/above fail-on, 2 usage error, 3 internal error."
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install ConfigGuard (Linux/macOS)
+      if: runner.os != 'Windows'
+      shell: bash
+      env:
+        CG_VERSION: ${{ inputs.version }}
+        CG_BINARY: ${{ inputs.binary }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: bash "${{ github.action_path }}/scripts/install.sh"
+
+    - name: Install ConfigGuard (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      env:
+        CG_VERSION: ${{ inputs.version }}
+        CG_BINARY: ${{ inputs.binary }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: '& "${{ github.action_path }}/scripts/install.ps1"'
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        CG_PATH: ${{ inputs.path }}
+        CG_FAIL_ON: ${{ inputs.fail-on }}
+        CG_INTELLIGENCE: ${{ inputs.intelligence }}
+        CG_ARGS: ${{ inputs.args }}
+      run: bash "${{ github.action_path }}/scripts/scan.sh"
+
+    - name: Upload SARIF
+      if: always() && inputs.upload-sarif == 'true' && steps.scan.outputs.sarif-file != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif-file }}
+        category: ${{ inputs.sarif-category }}
+
+    - name: Result
+      if: always()
+      shell: bash
+      env:
+        CG_EXIT: ${{ steps.scan.outputs.exit-code }}
+      run: |
+        case "$CG_EXIT" in
+          0) echo "ConfigGuard: no findings at or above the threshold." ;;
+          1) echo "::error::ConfigGuard found issues at or above the fail-on threshold."; exit 1 ;;
+          *) echo "::error::ConfigGuard failed (exit code ${CG_EXIT:-unknown})."; exit "${CG_EXIT:-3}" ;;
+        esac
