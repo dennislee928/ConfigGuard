@@ -7,7 +7,7 @@ edition = "2024"
 version = "0.1.0"
 license = "Apache-2.0"
 repository = "https://github.com/dennislee928/ConfigGuard"
-rust-version = "1.88"
+rust-version = "1.90"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -20,6 +20,7 @@ unwrap_used = "warn"
 
 [workspace.dependencies]
 configguard-domain = { path = "crates/configguard-domain", version = "0.1.0" }
+configguard-parser = { path = "crates/configguard-parser", version = "0.1.0" }
 configguard-core = { path = "crates/configguard-core", version = "0.1.0" }
 
 anyhow = "1"
@@ -37,6 +38,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt", "json"] }
 proptest = "1"
 tempfile = "3"
+insta = { version = "1", features = ["json", "yaml"] }
 
 [profile.release]
 lto = "thin"

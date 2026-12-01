@@ -1,0 +1,21 @@
+[package]
+name = "configguard-parser"
+description = "ConfigGuard parsers: Compose, Dockerfile, dotenv, YAML/JSON/TOML/INI, CI files, with source maps."
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+configguard-domain.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+yaml-rust2 = "0.13"
+
+[dev-dependencies]
+proptest.workspace = true
+insta.workspace = true

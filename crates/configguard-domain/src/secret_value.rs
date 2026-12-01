@@ -18,7 +18,8 @@ pub const REDACTED: &str = "[REDACTED]";
 
 /// Secret material (password, token, key, ...).
 ///
-/// Deliberately not `Clone`: use [`SecretValue::duplicate`] so copies are explicit.
+/// `Clone` is implemented because configuration IR nodes carry raw values; every
+/// copy keeps the same redaction guarantees and is zeroized on drop.
 pub struct SecretValue {
     inner: SecretString,
 }
@@ -68,6 +69,20 @@ impl SecretValue {
         a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
     }
 }
+
+impl Clone for SecretValue {
+    fn clone(&self) -> Self {
+        self.duplicate()
+    }
+}
+
+impl PartialEq for SecretValue {
+    fn eq(&self, other: &Self) -> bool {
+        self.ct_eq(other)
+    }
+}
+
+impl Eq for SecretValue {}
 
 impl fmt::Debug for SecretValue {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
