@@ -169,3 +169,52 @@ fn missing_entrypoint_yields_unknown() {
         "contract must not contain values"
     );
 }
+
+/// Adversarial dataset: misleading text must not become verified claims.
+#[test]
+fn adversarial_decoys_are_not_claimed() {
+    use std::collections::BTreeMap;
+    let script = "#!/bin/sh
+# APP_DECOY_PASSWORD defaults to admin (documentation only)
+echo 'set $QUOTED_DECOY_PASSWORD yourself'
+cat > /etc/app.conf <<'CONF'
+password=$HEREDOC_DECOY_PASSWORD
+CONF
+unset UNSET_DECOY_PASSWORD
+exec /usr/bin/server
+";
+    struct Mem(BTreeMap<String, String>);
+    impl ContextReader for Mem {
+        fn read(&self, p: &str) -> Option<String> {
+            self.0.get(p).cloned()
+        }
+        fn list(&self, _: &str) -> Vec<String> {
+            vec![]
+        }
+    }
+    let df = "FROM alpine\nLABEL description=\"set LABEL_DECOY_PASSWORD=x\"\nCOPY start.sh /start.sh\nENTRYPOINT [\"/start.sh\"]\n";
+    let parsed = parse_file(&SourceFile::new("Dockerfile", FileKind::Dockerfile, df));
+    let reader = Mem([("start.sh".to_string(), script.to_string())].into());
+    let ev = from_build_context(
+        "Dockerfile",
+        "",
+        parsed.dockerfile.as_ref().unwrap(),
+        &reader,
+    )
+    .unwrap();
+    let c = infer_contract(&ev);
+    for decoy in [
+        "APP_DECOY_PASSWORD",
+        "QUOTED_DECOY_PASSWORD",
+        "HEREDOC_DECOY_PASSWORD",
+        "UNSET_DECOY_PASSWORD",
+        "LABEL_DECOY_PASSWORD",
+    ] {
+        let verified = c.claims.iter().any(|cl| {
+            cl.variable.as_deref() == Some(decoy)
+                && cl.holds
+                && cl.status == EvidenceStatus::StaticVerified
+        });
+        assert!(!verified, "decoy `{decoy}` was claimed as verified");
+    }
+}

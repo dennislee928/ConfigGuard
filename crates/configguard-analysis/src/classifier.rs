@@ -125,6 +125,16 @@ pub fn classify_key(key: &str) -> Option<CredentialKind> {
     if NON_SECRET_SUFFIXES.contains(&last) {
         return None;
     }
+    // Behaviour switches about a secret (`MYSQL_ALLOW_EMPTY_PASSWORD`,
+    // `MYSQL_RANDOM_ROOT_PASSWORD`) hold booleans, not credentials.
+    if w.iter().any(|x| {
+        matches!(
+            x.as_str(),
+            "allow" | "random" | "generate" | "skip" | "enable" | "disable"
+        )
+    }) {
+        return None;
+    }
     let joined = w.join("_");
     let has = |s: &str| w.iter().any(|x| x == s);
     let contains = |s: &str| joined.contains(s);
@@ -336,6 +346,8 @@ mod tests {
             ("ENCRYPTION_KEY", Some(EncryptionKey)),
             ("APP_SECRET", Some(GenericSecret)),
             ("SVC_AUTH_KEY", Some(GenericSecret)),
+            ("MYSQL_ALLOW_EMPTY_PASSWORD", None),
+            ("MYSQL_RANDOM_ROOT_PASSWORD", None),
             ("DB_PASSWORD_FILE", None),
             ("PASSWORD_MIN_LENGTH", None),
             ("TOKEN_TTL", None),

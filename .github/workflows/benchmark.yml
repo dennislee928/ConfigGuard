@@ -1,0 +1,59 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "benchmarks/**", "fixtures/**", ".github/workflows/benchmark.yml"]
+  schedule:
+    - cron: "11 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: Release gates
+        id: gates
+        env:
+          CONFIGGUARD_NETWORK_TESTS: "1"
+        run: |
+          set -o pipefail
+          {
+            cargo test -p configguard-core --test benchmark_detection -- --nocapture
+            cargo test -p configguard-intelligence --test synthetic_benchmark -- --nocapture
+            cargo test -p configguard-core --test public_images -- --nocapture
+            cargo test -p configguard-core --test fixtures --test remediation_e2e --test sync_e2e
+          } 2>&1 | tee gates.log
+      - name: Performance
+        run: cargo bench -p configguard-core --bench scan 2>&1 | tee bench.log
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Release gates"
+            echo
+            echo "| Gate | Target | Result |"
+            echo "|---|---|---|"
+            d=$(grep -m1 '^detection:' gates.log || echo "detection: n/a")
+            echo "| Detection precision / recall | ≥0.95 / ≥0.90 | ${d#detection: } |"
+            for set in dev holdout; do
+              l=$(grep -m1 "^\[$set\]" gates.log || echo "[$set] n/a")
+              echo "| Contract claims ($set images) | ≥0.95 precision | ${l#\[$set\] } |"
+            done
+            if grep -q "adversarial_decoys_are_not_claimed ... ok" gates.log; then a=pass; else a=fail; fi
+            echo "| Adversarial decoys never verified | 0 | $a |"
+            if grep -q "plan_apply_rescan_idempotent_tamper_rollback ... ok" gates.log; then i=pass; else i=fail; fi
+            echo "| Remediation idempotency, tamper refusal | 100% | $i |"
+            if grep -q "github_sync_via_stdin_only ... ok" gates.log; then s=pass; else s=fail; fi
+            echo "| Plaintext leakage (argv/plan/journal/receipts) | 0 | $s |"
+            echo
+            echo '```'
+            grep -E "time:" bench.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

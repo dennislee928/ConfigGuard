@@ -1,0 +1,255 @@
+{
+  "description": "Labeled detection corpus (fake values). Scored by crates/configguard-core/tests/benchmark_detection.rs.",
+  "cases": [
+    {
+      "id": "pos-compose-default",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      DB_PASSWORD: changeme\n",
+      "expect": [
+        "CG-CRED-003"
+      ]
+    },
+    {
+      "id": "pos-compose-weak",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      APP_PASSWORD: summer2024\n",
+      "expect": [
+        "CG-CRED-002"
+      ]
+    },
+    {
+      "id": "pos-compose-hardcoded-strong",
+      "file": "compose.yaml",
+      "content": "services:\n  api:\n    image: x\n    environment:\n      SESSION_SECRET: Vx9qL2mR7tY4wZ8pK3nB6cJ1\n",
+      "expect": [
+        "CG-CRED-001"
+      ]
+    },
+    {
+      "id": "pos-compose-fallback",
+      "file": "compose.yaml",
+      "content": "services:\n  api:\n    image: x\n    environment:\n      JWT_SECRET: ${JWT_SECRET:-secret}\n",
+      "expect": [
+        "CG-CRED-004"
+      ]
+    },
+    {
+      "id": "pos-compose-url",
+      "file": "compose.yaml",
+      "content": "services:\n  api:\n    image: x\n    environment:\n      DATABASE_URL: postgres://app:Vx9qL2mR7tY4wZ8pK3nB@db/app\n",
+      "expect": [
+        "CG-CRED-006"
+      ]
+    },
+    {
+      "id": "pos-compose-empty",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      MYSQL_ROOT_PASSWORD: \"\"\n",
+      "expect": [
+        "CG-AUTH-001"
+      ]
+    },
+    {
+      "id": "pos-compose-trust",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      POSTGRES_HOST_AUTH_METHOD: trust\n",
+      "expect": [
+        "CG-AUTH-002"
+      ]
+    },
+    {
+      "id": "pos-compose-allow-empty",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      MYSQL_ALLOW_EMPTY_PASSWORD: \"yes\"\n",
+      "expect": [
+        "CG-AUTH-002"
+      ]
+    },
+    {
+      "id": "pos-compose-cmd-arg",
+      "file": "compose.yaml",
+      "content": "services:\n  cache:\n    image: x\n    command: [\"server\", \"--requirepass\", \"Vx9qL2mR7tY4wZ8pK3nB6cJ1\"]\n",
+      "expect": [
+        "CG-EXPO-002",
+        "CG-CRED-001"
+      ],
+      "note": "A strong literal on the command line is both exposed in process arguments and hardcoded in a tracked file (label corrected after the first benchmark run)."
+    },
+    {
+      "id": "pos-compose-list-form",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      - ADMIN_PASSWORD=admin\n",
+      "expect": [
+        "CG-CRED-003"
+      ]
+    },
+    {
+      "id": "pos-compose-build-arg",
+      "file": "compose.yaml",
+      "content": "services:\n  api:\n    build:\n      context: .\n      args:\n        NPM_TOKEN: ${NPM_TOKEN}\n",
+      "expect": [
+        "CG-EXPO-001"
+      ]
+    },
+    {
+      "id": "pos-dockerfile-env",
+      "file": "Dockerfile",
+      "content": "FROM alpine\nENV API_KEY=Vx9qL2mR7tY4wZ8pK3nB6cJ1x\n",
+      "expect": [
+        "CG-EXPO-001"
+      ]
+    },
+    {
+      "id": "pos-dockerfile-env-weak",
+      "file": "Dockerfile",
+      "content": "FROM alpine\nENV ADMIN_PASSWORD=letmein\n",
+      "expect": [
+        "CG-EXPO-001",
+        "CG-CRED-003"
+      ]
+    },
+    {
+      "id": "pos-dockerfile-arg",
+      "file": "Dockerfile",
+      "content": "FROM alpine\nARG GITHUB_TOKEN\nRUN echo build\n",
+      "expect": [
+        "CG-EXPO-001"
+      ]
+    },
+    {
+      "id": "pos-yaml-aws",
+      "file": "config.yaml",
+      "content": "aws:\n  access_key_id: AKIAQQQQQQQQQQQQQQQQ\n",
+      "expect": [
+        "CG-CRED-010"
+      ]
+    },
+    {
+      "id": "pos-json-github",
+      "file": "settings.json",
+      "content": "{\"ci\": {\"token\": \"ghp_a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2a1B2\"}}\n",
+      "expect": [
+        "CG-CRED-010"
+      ]
+    },
+    {
+      "id": "pos-toml-private-key",
+      "file": "app.toml",
+      "content": "[tls]\nkey = \"-----BEGIN RSA PRIVATE KEY-----\"\n",
+      "expect": [
+        "CG-CRED-010"
+      ]
+    },
+    {
+      "id": "pos-dotenv-tracked-weak",
+      "file": ".env",
+      "content": "DB_PASSWORD=password123\n",
+      "expect": [
+        "CG-CRED-002"
+      ]
+    },
+    {
+      "id": "pos-gha-literal",
+      "file": ".github/workflows/ci.yml",
+      "content": "on: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: x/y@v1\n        with:\n          password: Vx9qL2mR7tY4wZ8pK3nB6cJ1\n",
+      "expect": [
+        "CG-CI-001"
+      ]
+    },
+    {
+      "id": "pos-gitlab-literal",
+      "file": ".gitlab-ci.yml",
+      "content": "variables:\n  DEPLOY_TOKEN: Vx9qL2mR7tY4wZ8pK3nB6cJ1\nbuild:\n  script: [echo]\n",
+      "expect": [
+        "CG-CI-001"
+      ]
+    },
+    {
+      "id": "pos-yaml-generic-weak",
+      "file": "app.yaml",
+      "content": "database:\n  password: admin123\n",
+      "expect": [
+        "CG-CRED-003"
+      ]
+    },
+    {
+      "id": "neg-compose-required-ref",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      DB_PASSWORD: ${DB_PASSWORD:?required}\n",
+      "expect": []
+    },
+    {
+      "id": "neg-compose-file-var",
+      "file": "compose.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      POSTGRES_PASSWORD_FILE: /run/secrets/db\n    secrets: [db]\nsecrets:\n  db:\n    file: ./db.txt\n",
+      "expect": []
+    },
+    {
+      "id": "neg-compose-nonsecret",
+      "file": "compose.yaml",
+      "content": "services:\n  app:\n    image: x\n    environment:\n      LOG_LEVEL: debug\n      PORT: \"8080\"\n      PASSWORD_MIN_LENGTH: \"12\"\n      TOKEN_TTL: 3600\n",
+      "expect": []
+    },
+    {
+      "id": "neg-compose-placeholder",
+      "file": "compose.example.yaml",
+      "content": "services:\n  db:\n    image: x\n    environment:\n      DB_PASSWORD: <your-password>\n",
+      "expect": []
+    },
+    {
+      "id": "neg-compose-url-ref",
+      "file": "compose.yaml",
+      "content": "services:\n  api:\n    image: x\n    environment:\n      DATABASE_URL: postgres://app:${DB_PASSWORD:?required}@db/app\n",
+      "expect": []
+    },
+    {
+      "id": "neg-gha-secret-ref",
+      "file": ".github/workflows/ci.yml",
+      "content": "on: push\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: x/y@v1\n        with:\n          password: ${{ secrets.REGISTRY_PASSWORD }}\n",
+      "expect": []
+    },
+    {
+      "id": "neg-dockerfile-secret-mount",
+      "file": "Dockerfile",
+      "content": "# syntax=docker/dockerfile:1\nFROM node:22\nRUN --mount=type=secret,id=npm,env=NPM_TOKEN npm ci\n",
+      "expect": []
+    },
+    {
+      "id": "neg-yaml-masked",
+      "file": "app.yaml",
+      "content": "db:\n  password: \"********\"\n",
+      "expect": []
+    },
+    {
+      "id": "neg-yaml-vault-ref",
+      "file": "app.yaml",
+      "content": "db:\n  password: vault:secret/data/db#password\n",
+      "expect": []
+    },
+    {
+      "id": "neg-dotenv-ignored-strong",
+      "file": ".env",
+      "content": "SESSION_SECRET=Vx9qL2mR7tY4wZ8pK3nB6cJ1\n",
+      "expect": [],
+      "gitignore": ".env\n"
+    },
+    {
+      "id": "neg-url-no-password",
+      "file": "compose.yaml",
+      "content": "services:\n  api:\n    image: x\n    environment:\n      REDIS_URL: redis://cache:6379/0\n",
+      "expect": []
+    },
+    {
+      "id": "neg-json-lookalike",
+      "file": "data.json",
+      "content": "{\"description\": \"rotate the API key every 90 days\", \"sk\": \"sk-short\"}\n",
+      "expect": []
+    },
+    {
+      "id": "neg-auth-enabled",
+      "file": "compose.yaml",
+      "content": "services:\n  es:\n    image: x\n    environment:\n      XPACK_SECURITY_ENABLED: \"true\"\n",
+      "expect": []
+    }
+  ]
+}
