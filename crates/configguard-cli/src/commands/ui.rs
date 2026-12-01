@@ -29,7 +29,7 @@ pub fn run(ctx: &Ctx, cli: &Cli, path: &Path) -> Result<Exit> {
     let mut app = App::new(&report, sources, ctx.redactor.clone());
     let action = ratatui::run(|terminal| run_ui(terminal, &mut app))?;
     if let Action::Fix(id) = action {
-        return super::fix::run(ctx, cli, path, true, Some(&id));
+        return super::fix::run(ctx, cli, path, true, false, Some(&id));
     }
     Ok(if report.findings.is_empty() {
         Exit::Clean

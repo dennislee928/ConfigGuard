@@ -384,7 +384,11 @@ impl SecretGraph {
                         }
                     }
                 }
-                if let Some(v) = &ev.value {
+                // Only literal values embed credentials; interpolated references
+                // (`${DB_PASSWORD}`) are intended sharing through one source of truth.
+                if let Some(v) = &ev.value
+                    && ev.template.as_ref().is_none_or(|t| t.is_literal())
+                {
                     self.add_embedded(v, var, key, ev.value_span.as_ref());
                 }
             }

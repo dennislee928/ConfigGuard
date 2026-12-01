@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use configguard_domain::Finding;
-use configguard_remediation::plan::{ActionKind, Plan, Target};
+pub use configguard_remediation::plan::{Action, ActionKind, Plan, Provider, Target};
 use configguard_remediation::preview::{PreviewError, redacted_diff};
 use configguard_remediation::{PlanInput, build_plan};
 

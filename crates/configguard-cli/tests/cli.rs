@@ -152,3 +152,64 @@ fn scan_uses_build_context_contracts() {
     assert!(text.contains("CG-IMG-001") && text.contains("CG-IMG-002"));
     assert!(!text.contains("defaultsecret"));
 }
+
+fn temp_copy(name: &str) -> (tempfile::TempDir, PathBuf) {
+    fn copy(from: &std::path::Path, to: &std::path::Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for e in std::fs::read_dir(from).unwrap().flatten() {
+            let d = to.join(e.file_name());
+            if e.path().is_dir() {
+                copy(&e.path(), &d)
+            } else {
+                std::fs::copy(e.path(), d).unwrap();
+            }
+        }
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("p");
+    copy(&fixture(name), &dir);
+    (tmp, dir)
+}
+
+#[test]
+fn apply_requires_approval_and_fix_yes_remediates() {
+    let (_t, dir) = temp_copy("vulnerable/basic-compose");
+    let d = dir.to_str().unwrap();
+    assert_eq!(run(&["plan", d]).status.code(), Some(0));
+    assert!(dir.join(".configguard/plan.json").exists());
+    // Non-interactive apply without --yes is refused (exit 3 = error).
+    assert_ne!(run(&["apply", d]).status.code(), Some(0));
+    assert!(
+        std::fs::read_to_string(dir.join("compose.yaml"))
+            .unwrap()
+            .contains("admin123")
+    );
+    // --dry-run never writes.
+    assert_eq!(
+        run(&["fix", d, "--yes", "--dry-run"]).status.code(),
+        Some(0)
+    );
+    assert!(
+        std::fs::read_to_string(dir.join("compose.yaml"))
+            .unwrap()
+            .contains("admin123")
+    );
+    let out = run(&["fix", d, "--yes"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("static verification passed"), "{stdout}");
+    assert!(
+        !std::fs::read_to_string(dir.join("compose.yaml"))
+            .unwrap()
+            .contains("admin123")
+    );
+    assert!(!stdout.contains("admin123"));
+    // Reveal is refused outside an interactive terminal.
+    assert_eq!(
+        run(&["secrets", "reveal", "DB_PASSWORD", "--path", d])
+            .status
+            .code(),
+        Some(4)
+    );
+    let list = run(&["transaction", "list", d]);
+    assert!(String::from_utf8_lossy(&list.stdout).contains("Completed"));
+}

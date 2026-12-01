@@ -133,14 +133,20 @@ pub enum Command {
     Plan(PlanArgs),
     /// Preview a plan's changes as a redacted diff.
     Diff {
+        /// Workspace root.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Plan file (default: <path>/.configguard/plan.json).
         #[arg(long)]
-        plan: PathBuf,
+        plan: Option<PathBuf>,
     },
     /// Apply an approved remediation plan.
     Apply {
+        #[arg(default_value = ".")]
+        path: PathBuf,
         #[arg(long)]
-        plan: PathBuf,
-        /// Approve without prompting (still subject to policy and revalidation).
+        plan: Option<PathBuf>,
+        /// Approve without prompting (still subject to integrity checks and revalidation).
         #[arg(long)]
         yes: bool,
     },
@@ -160,6 +166,9 @@ pub enum Command {
         /// Step through each finding interactively.
         #[arg(long, short = 'i')]
         interactive: bool,
+        /// Apply without prompting (non-interactive mode).
+        #[arg(long)]
+        yes: bool,
     },
     /// Manage CI/CD and local secret stores.
     #[command(subcommand)]
@@ -219,7 +228,8 @@ pub struct PlanArgs {
     #[arg(long)]
     pub environment: Option<String>,
     /// Where to write the plan.
-    #[arg(long, default_value = ".configguard/plan.yaml")]
+    /// Where to write the plan (relative paths are inside the workspace).
+    #[arg(long, default_value = ".configguard/plan.json")]
     pub out: PathBuf,
 }
 
@@ -268,10 +278,13 @@ pub enum SecretsCommand {
     },
     /// Reveal a generated secret's plaintext (interactive TTY only, time-limited).
     Reveal {
-        /// Secret reference name (e.g. DB_PASSWORD).
+        /// Secret name (e.g. DB_PASSWORD).
         name: String,
+        /// Workspace root.
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
         #[arg(long)]
-        plan: PathBuf,
+        plan: Option<PathBuf>,
         /// Seconds before the terminal output is cleared.
         #[arg(long, default_value_t = 20)]
         timeout: u64,

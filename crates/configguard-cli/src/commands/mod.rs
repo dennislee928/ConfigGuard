@@ -9,6 +9,7 @@ mod explain;
 pub mod fix;
 mod graph;
 mod image;
+pub mod remediate;
 pub mod scan;
 mod ui;
 use crate::exit_codes::Exit;
@@ -53,15 +54,29 @@ pub fn dispatch(cli: &Cli, ctx: &Ctx) -> Result<Exit> {
         Command::Explain { id, path } => explain::run(ctx, cli, id, path),
         Command::Graph { path, dot, impact } => graph::run(ctx, cli, path, *dot, impact.as_deref()),
         Command::Image(cmd) => image::run(ctx, cli, cmd),
-        Command::Plan(_) => not_yet("plan"),
-        Command::Diff { .. } => not_yet("diff"),
-        Command::Apply { .. } => not_yet("apply"),
+        Command::Plan(args) => remediate::run_plan(ctx, cli, args),
+        Command::Diff { path, plan } => remediate::run_diff(ctx, cli, path, plan.as_ref()),
+        Command::Apply { path, plan, yes } => {
+            remediate::run_apply(ctx, cli, path, plan.as_ref(), *yes)
+        }
         Command::Verify { .. } => not_yet("verify"),
-        Command::Fix { path, interactive } => fix::run(ctx, cli, path, *interactive, None),
-        Command::Secrets(_) => not_yet("secrets"),
+        Command::Fix {
+            path,
+            interactive,
+            yes,
+        } => fix::run(ctx, cli, path, *interactive, *yes, None),
+        Command::Secrets(crate::cli::SecretsCommand::Reveal {
+            name,
+            path,
+            plan,
+            timeout,
+        }) => remediate::run_reveal(ctx, cli, name, path, plan.as_ref(), *timeout),
+        Command::Secrets(_) => not_yet("secrets sync"),
         Command::Rotate { .. } => not_yet("rotate"),
-        Command::Rollback { .. } => not_yet("rollback"),
-        Command::Transaction(_) => not_yet("transaction"),
+        Command::Rollback { transaction, path } => {
+            remediate::run_rollback(ctx, cli, transaction, path)
+        }
+        Command::Transaction(cmd) => remediate::run_transaction(ctx, cli, cmd),
         Command::Doctor => not_yet("doctor"),
         Command::Ui { path } => ui::run(ctx, cli, path),
         Command::Lsp => not_yet("lsp"),

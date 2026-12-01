@@ -30,6 +30,7 @@ indicatif = "0.18"
 ratatui = "0.30"
 crossterm = "0.29"
 comfy-table = "8"
+inquire = "0.9"
 
 [dev-dependencies]
 insta.workspace = true

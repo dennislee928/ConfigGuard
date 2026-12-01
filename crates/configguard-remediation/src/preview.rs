@@ -104,8 +104,10 @@ pub fn redacted_diff(
         };
         let before = files.get(file).cloned().unwrap_or_default();
         let after = apply_edits(file, &before, edits, &|r| Some(placeholder(r, plan)))?;
+        // Mask both sides identically so unchanged secret lines do not show as changes.
         let before_masked = mask(&before);
-        let diff = TextDiff::from_lines(&before_masked, &after);
+        let after_masked = mask(&after);
+        let diff = TextDiff::from_lines(&before_masked, &after_masked);
         let label_a = if files.contains_key(file) {
             format!("a/{file}")
         } else {
