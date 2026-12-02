@@ -83,7 +83,7 @@ jobs:
           find dist -maxdepth 2 -type f \( -name '*.tar.gz' -o -name '*.zip' \) -exec cp {} assets/ \;
           (cd assets && sha256sum * > SHA256SUMS)
           cat assets/SHA256SUMS
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         with:
           subject-path: "assets/*.tar.gz, assets/*.zip"
       - name: Create GitHub release
