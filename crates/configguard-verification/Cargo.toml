@@ -16,4 +16,4 @@ serde.workspace = true
 sha2.workspace = true
 hmac.workspace = true
 getrandom.workspace = true
-base64 = "0.22"
+base64 = "0.23"
