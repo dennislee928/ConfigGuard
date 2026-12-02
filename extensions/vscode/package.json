@@ -3,7 +3,7 @@
   "displayName": "ConfigGuard",
   "description": "Find, explain, fix and verify secrets in Docker Compose, Dockerfiles, .env and CI configuration \u2014 local-first, evidence-driven.",
   "version": "0.1.0",
-  "publisher": "configguard",
+  "publisher": "jest-test-team",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "galleryBanner": {

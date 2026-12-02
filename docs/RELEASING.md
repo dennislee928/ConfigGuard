@@ -37,9 +37,9 @@ Every publishing step is skipped when its secret is missing.
 ## Visual Studio Marketplace — first upload by hand
 
 1. Sign in at https://marketplace.visualstudio.com/manage with a Microsoft
-   account and **Create publisher**. Put the publisher ID into
-   `extensions/vscode/package.json` → `"publisher"` (currently the placeholder
-   `configguard`) and commit before tagging.
+   account and **Create publisher**. The publisher ID `jest-test-team` is set in
+   `extensions/vscode/package.json` → `"publisher"`; it must match the
+   publisher you create.
 2. Download the six `configguard-<platform>-<version>.vsix` files from the
    GitHub release (or build the host one locally with `just vsix`).
 3. On the publisher page choose **New extension → Visual Studio Code** and
