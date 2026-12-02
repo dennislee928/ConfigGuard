@@ -27,8 +27,9 @@ cargo install configguard-cli                       # from crates.io
 gh attestation verify configguard-<version>-<target>.tar.gz --repo dennislee928/ConfigGuard
 ```
 
-VS Code: install **ConfigGuard** from the Marketplace (or a platform `.vsix`
-from the release). GitHub Actions: `uses: dennislee928/configguard-action@v1`.
+VS Code: install [ConfigGuard](https://marketplace.visualstudio.com/items?itemName=jest-test-team.configguard)
+from the Marketplace (`code --install-extension jest-test-team.configguard`).
+GitHub Actions: [`uses: dennislee928/configguard-action@v1`](https://github.com/marketplace/actions/configguard-secret-scan).
 
 ## Quick start
 

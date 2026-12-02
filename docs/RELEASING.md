@@ -5,10 +5,10 @@
 | Channel | State |
 |---|---|
 | GitHub Release `v0.1.0` | Published: 6 archives, `SHA256SUMS`, attestations, 6 VSIX files |
-| `dennislee928/configguard-action` | Mirrored and tagged `v0.1.0` / `v1`; GitHub release created. **To do (you):** edit the release and tick *Publish this Action to the GitHub Marketplace* |
+| `dennislee928/configguard-action` | Published on the GitHub Marketplace: https://github.com/marketplace/actions/configguard-secret-scan (`v0.1.0`, `v1`) |
 | Consumer demo | `dennislee928/configguard-action-demo` shows ConfigGuard alerts in code scanning |
-| VS Code Marketplace | **To do (you):** create publisher `jest-test-team`, upload the VSIX files (steps below) |
-| Open VSX, crates.io, Homebrew | Published automatically on the next release once the secrets below are set |
+| VS Code Marketplace | Published: `jest-test-team.configguard` 0.1.0 for all six platforms |
+| Open VSX, crates.io, Homebrew | Not yet published: set `OVSX_PAT`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_TOKEN` (and `VSCE_PAT`, `ACTION_MIRROR_TOKEN` for automation), then the next tag publishes everywhere |
 
 One tag produces every artifact: CLI archives for 6 targets, `SHA256SUMS`,
 build-provenance attestations, 6 platform-specific VSIX files, crates,
