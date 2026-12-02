@@ -1,5 +1,15 @@
 # Releasing ConfigGuard
 
+## Status (v0.1.0, 2026-12-02)
+
+| Channel | State |
+|---|---|
+| GitHub Release `v0.1.0` | Published: 6 archives, `SHA256SUMS`, attestations, 6 VSIX files |
+| `dennislee928/configguard-action` | Mirrored and tagged `v0.1.0` / `v1`; GitHub release created. **To do (you):** edit the release and tick *Publish this Action to the GitHub Marketplace* |
+| Consumer demo | `dennislee928/configguard-action-demo` shows ConfigGuard alerts in code scanning |
+| VS Code Marketplace | **To do (you):** create publisher `jest-test-team`, upload the VSIX files (steps below) |
+| Open VSX, crates.io, Homebrew | Published automatically on the next release once the secrets below are set |
+
 One tag produces every artifact: CLI archives for 6 targets, `SHA256SUMS`,
 build-provenance attestations, 6 platform-specific VSIX files, crates,
 the Homebrew formula and the GitHub Action release.
