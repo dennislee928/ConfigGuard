@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1 (2026-12-02)
+
+- `fix` runs the same static verification as `verify --level static`, so the
+  two commands always reach the same verdict.
+- Unset `${VAR:?}` references that a fix plan does not manage are reported as
+  pre-existing (SKIP) instead of failing the fix.
+- A fix with only manual steps changes nothing: no transaction, no
+  "verification passed" message, and the previous plan is kept for `verify`.
+- Manual steps include `file:line`; the summary counts manual steps correctly.
+- VS Code: no "Apply 0 change(s)" prompt when only manual steps remain.
+
 ## 0.1.0 (2026-12-02)
 
 - Rust engine: Compose/Dockerfile/dotenv/YAML/JSON/TOML/INI/CI parsers with

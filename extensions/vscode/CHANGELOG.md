@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- When the selected findings can only be fixed by hand, the preview lists the
+  manual steps (with file and line) and no longer offers to apply 0 changes.
+- Bundles `configguard` 0.1.1 (fix and verify now agree).
+
 ## 0.1.0
 
 - Initial release: diagnostics, hover evidence, quick fixes with redacted

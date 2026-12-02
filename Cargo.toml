@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0"
+version = "0.1.1"
 license = "Apache-2.0"
 repository = "https://github.com/dennislee928/ConfigGuard"
 rust-version = "1.90"
@@ -19,15 +19,15 @@ print_stdout = "allow"
 unwrap_used = "warn"
 
 [workspace.dependencies]
-configguard-domain = { path = "crates/configguard-domain", version = "0.1.0" }
-configguard-parser = { path = "crates/configguard-parser", version = "0.1.0" }
-configguard-analysis = { path = "crates/configguard-analysis", version = "0.1.0" }
-configguard-intelligence = { path = "crates/configguard-intelligence", version = "0.1.0" }
-configguard-remediation = { path = "crates/configguard-remediation", version = "0.1.0" }
-configguard-verification = { path = "crates/configguard-verification", version = "0.1.0" }
-configguard-adapters = { path = "crates/configguard-adapters", version = "0.1.0" }
-configguard-lsp = { path = "crates/configguard-lsp", version = "0.1.0" }
-configguard-core = { path = "crates/configguard-core", version = "0.1.0" }
+configguard-domain = { path = "crates/configguard-domain", version = "0.1.1" }
+configguard-parser = { path = "crates/configguard-parser", version = "0.1.1" }
+configguard-analysis = { path = "crates/configguard-analysis", version = "0.1.1" }
+configguard-intelligence = { path = "crates/configguard-intelligence", version = "0.1.1" }
+configguard-remediation = { path = "crates/configguard-remediation", version = "0.1.1" }
+configguard-verification = { path = "crates/configguard-verification", version = "0.1.1" }
+configguard-adapters = { path = "crates/configguard-adapters", version = "0.1.1" }
+configguard-lsp = { path = "crates/configguard-lsp", version = "0.1.1" }
+configguard-core = { path = "crates/configguard-core", version = "0.1.1" }
 
 anyhow = "1"
 thiserror = "2"
