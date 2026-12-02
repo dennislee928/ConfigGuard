@@ -8,7 +8,8 @@
 | `dennislee928/configguard-action` | Published on the GitHub Marketplace: https://github.com/marketplace/actions/configguard-secret-scan (`v0.1.0`, `v1`) |
 | Consumer demo | `dennislee928/configguard-action-demo` shows ConfigGuard alerts in code scanning |
 | VS Code Marketplace | Published: `jest-test-team.configguard` 0.1.0 for all six platforms |
-| Open VSX, crates.io, Homebrew | Not yet published: set `OVSX_PAT`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_TOKEN` (and `VSCE_PAT`, `ACTION_MIRROR_TOKEN` for automation), then the next tag publishes everywhere |
+| Homebrew | Published: `brew install dennislee928/tap/configguard` (tap `dennislee928/homebrew-tap`) |
+| Open VSX, crates.io | Not yet published: set `OVSX_PAT`, `CARGO_REGISTRY_TOKEN` (and `VSCE_PAT`, `HOMEBREW_TAP_TOKEN`, `ACTION_MIRROR_TOKEN` for automation); the next tag then publishes everywhere |
 
 One tag produces every artifact: CLI archives for 6 targets, `SHA256SUMS`,
 build-provenance attestations, 6 platform-specific VSIX files, crates,
