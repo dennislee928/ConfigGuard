@@ -16,12 +16,14 @@ use configguard_remediation::plan::{ActionKind, Fragment, Plan};
 use configguard_verification::protocols::{AuthOutcome, Protocol};
 use configguard_verification::runtime::{Endpoint, Expected, NetProber, Prober, runtime_checks};
 use configguard_verification::static_checks::{StaticInput, static_checks};
-use configguard_verification::{Check, CheckStatus, Level, VerificationReport};
+use configguard_verification::{Check, CheckStatus, Level};
 
 use crate::apply::{STATE_DIR, list_transactions};
 use crate::{LoadOptions, RunContext, Workspace, scan};
 
-pub use configguard_verification::{CheckStatus as VerifyStatus, Level as VerifyLevel, Verdict};
+pub use configguard_verification::{
+    CheckStatus as VerifyStatus, Level as VerifyLevel, Verdict, VerificationReport,
+};
 
 #[derive(Debug, Clone)]
 pub struct VerifyOptions {
@@ -144,6 +146,20 @@ fn static_level(
             .iter()
             .flat_map(|p| p.effective.warnings.iter().cloned())
             .collect(),
+        managed_vars: plan.map(|p| {
+            p.secret_refs()
+                .iter()
+                .filter_map(|r| r.rsplit_once('#'))
+                .filter(|(file, _)| *file != "ci")
+                .map(|(file, name)| {
+                    let dir = Path::new(file)
+                        .parent()
+                        .map(|d| d.to_string_lossy().replace('\\', "/"))
+                        .unwrap_or_default();
+                    (dir, name.to_string())
+                })
+                .collect()
+        }),
         dotenv_files: dotenvs
             .into_iter()
             .map(|d| {

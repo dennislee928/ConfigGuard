@@ -11,7 +11,7 @@ use configguard_core::apply::{
 use configguard_core::remediate::{ActionKind, Plan, Provider, Target, diff, plan as build_plan};
 use configguard_core::{
     Capability, Finding, LoadOptions, Profile, RemediationEligibility, RunContext, Severity,
-    Workspace, scan,
+    Workspace,
 };
 
 use super::scan::{palette, run_scan};
@@ -90,14 +90,49 @@ pub fn summarize(p: &Plan, pal: &Palette) -> String {
         };
         let _ = writeln!(out, "  {} {}", pal.dim(&format!("[{tag:>9}]")), a.summary);
     }
-    if !p.unsupported.is_empty() {
+    let manual = manual_step_count(p);
+    let automated = automated_action_count(p);
+    if manual > 0 {
         let _ = writeln!(
             out,
             "{}",
             pal.dim(&format!(
-                "{} finding(s) need manual review (listed as manual steps).",
-                p.unsupported.len()
+                "{automated} automatic action(s); {manual} manual step(s) that ConfigGuard will not change for you."
             ))
+        );
+    }
+    out
+}
+
+fn manual_step_count(p: &Plan) -> usize {
+    p.actions
+        .iter()
+        .filter(|a| matches!(a.kind, ActionKind::ManualStep { .. }))
+        .count()
+}
+
+/// Actions that change something when applied (everything but manual steps).
+fn automated_action_count(p: &Plan) -> usize {
+    p.actions.len() - manual_step_count(p)
+}
+
+/// Render verification checks the same way for `fix` and `verify`.
+fn render_checks(report: &configguard_core::verify::VerificationReport, pal: &Palette) -> String {
+    use configguard_core::verify::VerifyStatus;
+    let mut out = String::new();
+    for c in &report.checks {
+        let mark = match c.status {
+            VerifyStatus::Pass => pal.ok("PASS"),
+            VerifyStatus::Fail => pal.bold("FAIL"),
+            VerifyStatus::Unknown => pal.dim("UNKNOWN"),
+            VerifyStatus::Skipped => pal.dim("SKIP"),
+        };
+        let _ = writeln!(
+            out,
+            "{mark:<8} {:<8} {} — {}",
+            format!("{:?}", c.level).to_lowercase(),
+            c.title,
+            c.detail
         );
     }
     out
@@ -341,6 +376,17 @@ pub fn run_fix(
             environment: None,
         },
     );
+    if automated_action_count(&p) == 0 {
+        // Nothing to apply: do not open a transaction, do not claim a
+        // verification, and do not overwrite the last real plan (which
+        // `configguard verify` reads).
+        println!("{}", summarize(&p, &pal));
+        println!(
+            "Nothing can be fixed automatically for the selected finding(s); no files were changed. \
+             Work through the manual steps above, then run `configguard scan`."
+        );
+        return Ok(Exit::Clean);
+    }
     let plan_file = write_plan(cli, &ws.root, Path::new(".configguard/plan.json"), &p)?;
     let d = diff(&ws, &p, &ctx.redactor).map_err(|e| anyhow::anyhow!("{e}"))?;
     println!("{}", summarize(&p, &pal));
@@ -376,37 +422,39 @@ pub fn run_fix(
         }
     };
     print!("{}", report_journal(&journal, false, &pal));
-    // Verify (static): the selected findings must be gone.
+    // Verify (static) with exactly the checks `configguard verify --level
+    // static` runs, so the two commands can never disagree.
+    use configguard_core::verify::{Verdict, VerifyLevel, VerifyOptions, verify};
     let verify_ctx = RunContext::new(Profile::CliScan, ctx.redactor.clone());
-    let (_, after) = scan(&verify_ctx, &ws.root, &LoadOptions::default())?;
-    let fixed_ids: Vec<&str> = p
-        .actions
-        .iter()
-        .filter(|a| {
-            matches!(
-                a.kind,
-                ActionKind::PatchFile { .. } | ActionKind::GenerateSecret { .. }
-            )
-        })
-        .flat_map(|a| a.findings.iter().map(String::as_str))
-        .collect();
-    let remaining: Vec<&Finding> = after
-        .findings
-        .iter()
-        .filter(|f| fixed_ids.contains(&f.id.0.as_str()))
-        .collect();
-    if remaining.is_empty() {
-        println!(
-            "{} static verification passed: remediated findings no longer reported.",
-            pal.ok("✔")
-        );
-        println!("{}", pal.dim("Reveal a generated value with `configguard secrets reveal <NAME>` (interactive terminal only)."));
-        Ok(Exit::Clean)
-    } else {
-        for f in remaining {
-            println!("still reported: {} {} {}", f.rule_id, f.span, f.subject);
+    let report = verify(
+        &verify_ctx,
+        &ws.root,
+        &VerifyOptions {
+            levels: vec![VerifyLevel::Static],
+            plan: Some(p.clone()),
+            repository: None,
+            path_var: std::env::var("PATH").unwrap_or_default(),
+        },
+    )?;
+    print!("{}", render_checks(&report, &pal));
+    match report.verdict() {
+        Verdict::Verified => {
+            println!(
+                "{} static verification passed: remediated findings no longer reported.",
+                pal.ok("✔")
+            );
+            println!("{}", pal.dim("Reveal a generated value with `configguard secrets reveal <NAME>` (interactive terminal only)."));
+            Ok(Exit::Clean)
         }
-        Ok(Exit::Findings)
+        Verdict::Failed => {
+            println!(
+                "{} static verification failed (see FAIL above). Undo with `configguard rollback {}`.",
+                pal.bold("✘"),
+                journal.tx_id
+            );
+            Ok(Exit::Findings)
+        }
+        Verdict::Inconclusive => Ok(Exit::Inconclusive),
     }
 }
 
@@ -651,22 +699,7 @@ pub fn run_verify(
     if cli.global.format == Some(crate::cli::OutputFormat::Json) {
         write_output(cli, &(serde_json::to_string_pretty(&report.checks)? + "\n"))?;
     } else {
-        let mut out = String::new();
-        for c in &report.checks {
-            let mark = match c.status {
-                configguard_core::verify::VerifyStatus::Pass => pal.ok("PASS"),
-                configguard_core::verify::VerifyStatus::Fail => pal.bold("FAIL"),
-                configguard_core::verify::VerifyStatus::Unknown => pal.dim("UNKNOWN"),
-                configguard_core::verify::VerifyStatus::Skipped => pal.dim("SKIP"),
-            };
-            let _ = writeln!(
-                out,
-                "{mark:<8} {:<8} {} — {}",
-                format!("{:?}", c.level).to_lowercase(),
-                c.title,
-                c.detail
-            );
-        }
+        let mut out = render_checks(&report, &pal);
         let verdict = report.verdict();
         let _ = writeln!(out, "\nVerdict: {verdict:?}");
         write_output(cli, &out)?;

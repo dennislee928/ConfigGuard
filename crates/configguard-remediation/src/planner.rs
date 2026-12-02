@@ -71,6 +71,9 @@ impl<'a> Builder<'a> {
     }
 
     fn manual(&mut self, f: &Finding, description: String) {
+        // Say where: several findings can share a subject (`APP_PASS` in two
+        // Dockerfiles), and the step is useless without its location.
+        let description = format!("{}:{}: {description}", f.span.file, f.span.line);
         let id = self.next_id("manual");
         self.actions.push(Action {
             id,

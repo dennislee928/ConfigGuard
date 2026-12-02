@@ -42,6 +42,13 @@ export async function previewAndApply(
   const doc = await vscode.workspace.openTextDocument(preview.set(result.planId, text));
   await vscode.languages.setTextDocumentLanguage(doc, "diff");
   await vscode.window.showTextDocument(doc, { preview: true });
+  if (result.summary.length === 0) {
+    // Only manual steps: there is nothing to apply, so do not offer to.
+    void vscode.window.showInformationMessage(
+      `ConfigGuard cannot fix the selected finding(s) automatically; ${result.manualSteps.length} manual step(s) are listed in the preview. No files were changed.`,
+    );
+    return;
+  }
   const choice = await vscode.window.showWarningMessage(
     `Apply ${result.summary.length} change(s)? Originals are backed up and can be rolled back with \`configguard rollback\`.`,
     { modal: true },

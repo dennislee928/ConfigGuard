@@ -377,6 +377,15 @@ impl Backend {
         let Some(plan) = plan else {
             return Err(rpc_err("unknown plan; preview it first"));
         };
+        if plan
+            .actions
+            .iter()
+            .all(|a| matches!(a.kind, ActionKind::ManualStep { .. }))
+        {
+            return Err(rpc_err(
+                "nothing to apply: the plan only contains manual steps",
+            ));
+        }
         let ctx = RunContext::new(Profile::ApprovedApply, self.redactor.clone());
         let f2 = folder.clone();
         // The client only calls this after the user approved the previewed diff.

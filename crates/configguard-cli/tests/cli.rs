@@ -213,3 +213,51 @@ fn apply_requires_approval_and_fix_yes_remediates() {
     let list = run(&["transaction", "list", d]);
     assert!(String::from_utf8_lossy(&list.stdout).contains("Completed"));
 }
+
+/// Regression: `fix` then `verify` on a project with a pre-existing unset
+/// `${VAR:?}` reference, then `fix` again when only manual steps remain.
+#[test]
+fn fix_and_verify_agree_and_manual_only_plans_change_nothing() {
+    let (_t, dir) = temp_copy("vulnerable/image-context");
+    let d = dir.to_str().unwrap();
+
+    let out = run(&["fix", d, "--yes"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+    assert!(stdout.contains("static verification passed"), "{stdout}");
+    assert!(stdout.contains("(pre-existing)"), "{stdout}");
+    assert!(stdout.contains("ORBIT_ADMIN_TOKEN"), "{stdout}");
+
+    // `verify` reaches the same verdict as `fix` did.
+    let v = run(&["verify", d, "--level", "static"]);
+    assert_eq!(
+        v.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&v.stdout)
+    );
+
+    // Only manual steps left: nothing is applied and the plan is kept.
+    let plan_before = std::fs::read_to_string(dir.join(".configguard/plan.json")).unwrap();
+    let again = run(&["fix", d, "--yes"]);
+    let stdout = String::from_utf8_lossy(&again.stdout);
+    assert_eq!(again.status.code(), Some(0), "{stdout}");
+    assert!(
+        stdout.contains("Nothing can be fixed automatically"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("static verification passed"), "{stdout}");
+    assert!(!stdout.contains("applied plan"), "{stdout}");
+    assert!(
+        stdout.contains("svc/Dockerfile:"),
+        "manual steps carry a location: {stdout}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(dir.join(".configguard/plan.json")).unwrap(),
+        plan_before
+    );
+    let v = run(&["verify", d, "--level", "static"]);
+    let vout = String::from_utf8_lossy(&v.stdout);
+    assert!(!vout.contains("no remediation plan"), "{vout}");
+    assert_eq!(v.status.code(), Some(0), "{vout}");
+}
