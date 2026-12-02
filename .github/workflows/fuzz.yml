@@ -20,7 +20,7 @@ jobs:
       matrix:
         target: [yaml, dockerfile, dotenv, template, compose, shell_words]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup toolchain install nightly --profile minimal
       - run: cargo +nightly install cargo-fuzz --locked
       - name: Fuzz ${{ matrix.target }}
