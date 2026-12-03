@@ -14,3 +14,6 @@ extensions/vscode/server/
 /fuzz/artifacts/
 .configguard/
 dist/
+
+# Local publishing tokens (never commit)
+/local.env
