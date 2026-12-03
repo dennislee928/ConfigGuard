@@ -9,7 +9,7 @@
 | Consumer demo | `dennislee928/configguard-action-demo` shows ConfigGuard alerts in code scanning |
 | VS Code Marketplace | Published: `jest-test-team.configguard` 0.1.3 for all six platforms (the release workflow publishes automatically) |
 | Homebrew | Published: `brew install dennislee928/tap/configguard` (tap `dennislee928/homebrew-tap`, 0.1.3) |
-| Open VSX | 0.1.2 and 0.1.3 uploaded for all six platforms; inactive until the `jest-test-team` namespace claim (EclipseFdn/open-vsx.org#16658) is approved |
+| Open VSX | Published: `jest-test-team.configguard` 0.1.3 for all six platforms (https://open-vsx.org/extension/jest-test-team/configguard; the release workflow publishes automatically) |
 | crates.io | Published: all 10 `configguard-*` crates at 0.1.3 (`cargo install configguard-cli`; the release workflow publishes automatically) |
 | Automation secrets | All set: `VSCE_PAT`, `OVSX_PAT`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_TOKEN`, `ACTION_MIRROR_TOKEN`; a `vX.Y.Z` tag publishes to every channel |
 
