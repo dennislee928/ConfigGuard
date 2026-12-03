@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-03)
+
+- Fix a crash in the `.env` parser when a quoted value contains a backslash
+  before a non-ASCII character (found by fuzzing).
+- VS Code: new `configguard.exclude` setting (glob patterns, like
+  `scan --exclude`) to leave folders such as test data out of diagnostics.
+
 ## 0.1.1 (2026-12-02)
 
 - `fix` runs the same static verification as `verify --level static`, so the

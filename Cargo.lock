@@ -753,7 +753,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-adapters"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "bollard",
  "configguard-domain",
@@ -776,7 +776,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-analysis"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "configguard-domain",
  "configguard-parser",
@@ -790,7 +790,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-cli"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "anyhow",
  "clap",
@@ -812,7 +812,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "configguard-adapters",
  "configguard-analysis",
@@ -835,7 +835,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-domain"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "hex",
  "hmac",
@@ -850,7 +850,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-intelligence"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "configguard-analysis",
  "configguard-domain",
@@ -866,7 +866,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-lsp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "configguard-core",
  "serde",
@@ -878,7 +878,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-parser"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "configguard-domain",
  "insta",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-remediation"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "configguard-analysis",
  "configguard-domain",
@@ -908,7 +908,7 @@ dependencies = [
 
 [[package]]
 name = "configguard-verification"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "base64 0.23.1",
  "configguard-domain",

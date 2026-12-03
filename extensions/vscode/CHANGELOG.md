@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- New `configguard.exclude` setting: glob patterns (e.g. `fixtures/**`) to
+  leave out of diagnostics and fixes.
+- Bundles `configguard` 0.1.2 (fixes a `.env` parser crash).
+
 ## 0.1.1
 
 - When the selected findings can only be fixed by hand, the preview lists the
