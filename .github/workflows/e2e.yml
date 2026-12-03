@@ -61,4 +61,8 @@ jobs:
           ! grep -R --exclude-dir=backups -e "Kx9mPq2vL8zR4wTy6Bn1" -e "tok_ci_8fK2mQ9xLp4Rz7Wv1Ys3" "$WS"
       - name: Clean up test secret
         if: always() && steps.cfg.outputs.skip != 'true'
-        run: gh secret delete "DEPLOY_PASSWORD_E2E_${GITHUB_RUN_ID}" --repo "$E2E_REPO" || true
+        run: |
+          # Every secret the fixture provisions: the renamed password and API_TOKEN.
+          for name in "DEPLOY_PASSWORD_E2E_${GITHUB_RUN_ID}" API_TOKEN; do
+            gh secret delete "$name" --repo "$E2E_REPO" || true
+          done
