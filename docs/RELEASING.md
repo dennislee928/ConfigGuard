@@ -25,6 +25,8 @@ Every Definition of Done in the implementation plan was re-checked against v0.1.
 - Secret providers pass values via stdin only (unit tests). Live E2E against
   `dennislee928/configguard-action-demo`: two secrets provisioned and confirmed
   present, no plaintext left in the workspace, and both test secrets deleted.
+  The weekly `e2e.yml` runs the same flow in CI (`E2E_REPO`, `E2E_GH_TOKEN` set);
+  run 47112922454 passed and left the test repo with no secrets.
 - Build check: a clean image passes; an image that copies `.env` fails with
   `secret value found in layer:/app/.env`.
 - Runtime check against real Postgres and Redis: the new credential is accepted;
