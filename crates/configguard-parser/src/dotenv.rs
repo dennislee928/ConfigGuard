@@ -104,9 +104,14 @@ pub fn parse_dotenv(file: &str, text: &str) -> (DotEnvModel, Vec<ConfigEntry>) {
                                 b'"' => out.push('"'),
                                 b'\\' => out.push('\\'),
                                 b'$' => out.push_str("$$"),
-                                other => {
+                                _ => {
+                                    // Keep unknown escapes verbatim. Step over the
+                                    // whole next character: it may be multi-byte.
+                                    let ch = text[i + 1..].chars().next().unwrap_or(' ');
                                     out.push('\\');
-                                    out.push(other as char);
+                                    out.push(ch);
+                                    i += 1 + ch.len_utf8();
+                                    continue;
                                 }
                             }
                             i += 2;
@@ -185,6 +190,19 @@ mod tests {
         let vs = a.value_span.as_ref().unwrap();
         assert_eq!(&text[vs.byte_range.clone()], "plain");
         assert_eq!((vs.line, vs.column), (2, 3));
+    }
+
+    #[test]
+    fn unknown_escape_before_multibyte_char_does_not_panic() {
+        // Fuzz crash (crash-95dcfc13…): `\` followed by a multi-byte character.
+        let (_, entries) = parse_dotenv(".env", "KEY=\"a\\ң b\"\n");
+        assert_eq!(entries.len(), 1);
+        let raw = String::from_utf8_lossy(&[
+            0x2e, 0x62, 0x3d, 0x22, 0x24, 0x24, 0x1d, 0x0a, 0x5c, 0x5c, 0x5c, 0xd2, 0xa3, 0x91,
+            0x93,
+        ])
+        .into_owned();
+        let _ = parse_dotenv(".env", &raw);
     }
 
     #[test]
