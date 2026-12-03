@@ -1,6 +1,6 @@
 # ADR-0005: Runtime verification through a Compose sandbox instead of testcontainers
 
-- Status: accepted
+- Status: accepted (approved by the maintainer as a change to the original plan, 2026-12-03)
 - Date: 2026-12-03
 
 ## Context
