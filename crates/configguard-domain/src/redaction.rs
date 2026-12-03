@@ -46,12 +46,50 @@ impl Redactor {
     pub fn redact_except(&self, text: &str, skip: impl Fn(&str) -> bool) -> String {
         let mut out = text.to_string();
         for s in self.secrets.iter().filter(|s| !skip(s.expose())) {
-            if out.contains(s.expose()) {
-                out = out.replace(s.expose(), REDACTED);
+            let v = s.expose();
+            if !out.contains(v) {
+                continue;
             }
+            out = if is_word_like(v) {
+                replace_whole_words(&out, v)
+            } else {
+                out.replace(v, REDACTED)
+            };
         }
         out
     }
+}
+
+/// Purely alphabetic secrets (`secret`, `admin`, `changeme`) are dictionary
+/// words: redacting them inside longer words ("secrets", "administrator")
+/// mangles text without protecting anything. They are replaced only as whole
+/// words; any secret with a digit or symbol is replaced everywhere.
+fn is_word_like(v: &str) -> bool {
+    v.chars().all(|c| c.is_ascii_alphabetic())
+}
+
+fn is_word_char(c: char) -> bool {
+    c.is_alphanumeric() || c == '_'
+}
+
+fn replace_whole_words(text: &str, word: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut last = 0;
+    for (i, _) in text.match_indices(word) {
+        if i < last {
+            continue;
+        }
+        let before = text[..i].chars().next_back();
+        let after = text[i + word.len()..].chars().next();
+        if before.is_some_and(is_word_char) || after.is_some_and(is_word_char) {
+            continue;
+        }
+        out.push_str(&text[last..i]);
+        out.push_str(REDACTED);
+        last = i + word.len();
+    }
+    out.push_str(&text[last..]);
+    out
 }
 
 /// Mask a value for display, keeping a short non-secret hint about its shape:
@@ -90,9 +128,29 @@ mod tests {
         assert!(m.contains("8-15"));
     }
 
+    #[test]
+    fn dictionary_word_secrets_do_not_mangle_longer_words() {
+        let mut r = Redactor::new();
+        r.register(&SecretValue::new("secret"));
+        r.register(&SecretValue::new("admin1"));
+        let out = r.redact("# local secrets; ${{ secrets.X }} JWT=secret url=a:secret@h x_admin1y");
+        assert_eq!(
+            out,
+            "# local secrets; ${{ secrets.X }} JWT=[REDACTED] url=a:[REDACTED]@h x_[REDACTED]y"
+        );
+    }
+
     proptest! {
         #[test]
-        fn redacted_output_never_contains_secret(secret in "[a-zA-Z0-9]{4,32}", prefix in ".{0,20}", suffix in ".{0,20}") {
+        fn word_like_secrets_are_redacted_as_words(secret in "[a-zA-Z]{4,32}", prefix in "[ =:@/\"']{0,3}", suffix in "[ =:@/\"']{1,3}") {
+            let mut r = Redactor::new();
+            r.register(&SecretValue::new(secret.clone()));
+            let out = r.redact(&format!("{prefix}{secret}{suffix}{secret}"));
+            prop_assert!(!out.contains(&secret) || REDACTED.contains(&secret));
+        }
+
+        #[test]
+        fn redacted_output_never_contains_secret(secret in "[a-zA-Z0-9]{0,16}[0-9][a-zA-Z0-9]{3,15}", prefix in ".{0,20}", suffix in ".{0,20}") {
             let mut r = Redactor::new();
             r.register(&SecretValue::new(secret.clone()));
             let out = r.redact(&format!("{prefix}{secret}{suffix}{secret}"));

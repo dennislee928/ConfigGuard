@@ -61,6 +61,15 @@ pub fn parse_file(src: &SourceFile) -> ParsedFile {
         | FileKind::Json
         | FileKind::GithubWorkflow
         | FileKind::GitlabCi => {
+            // JSON with comments (VS Code settings, tsconfig): blank the comments
+            // out byte-for-byte so spans stay valid.
+            let stripped;
+            let text = if src.kind == FileKind::Json {
+                stripped = generic::blank_json_comments(text);
+                stripped.as_str()
+            } else {
+                text
+            };
             let docs = match yaml::parse_yaml(file, text) {
                 Ok(d) => d,
                 Err(e) => {

@@ -1,0 +1,4 @@
+# This repository's test data is intentionally vulnerable (fake secrets).
+# Scanning a folder below these paths directly still works.
+/fixtures/
+/benchmarks/

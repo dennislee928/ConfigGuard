@@ -65,6 +65,54 @@ fn walk(
     }
 }
 
+/// Replace `//` and `/* */` comments outside JSON strings with spaces (newlines
+/// are kept), so JSONC parses as JSON while every byte offset stays the same.
+pub fn blank_json_comments(text: &str) -> String {
+    let b = text.as_bytes();
+    let mut out = b.to_vec();
+    let mut i = 0;
+    let mut in_str = false;
+    while i < b.len() {
+        let c = b[i];
+        if in_str {
+            if c == b'\\' {
+                i += 2;
+                continue;
+            }
+            if c == b'"' {
+                in_str = false;
+            }
+            i += 1;
+            continue;
+        }
+        match (c, b.get(i + 1)) {
+            (b'"', _) => {
+                in_str = true;
+                i += 1;
+            }
+            (b'/', Some(b'/')) => {
+                while i < b.len() && b[i] != b'\n' {
+                    out[i] = b' ';
+                    i += 1;
+                }
+            }
+            (b'/', Some(b'*')) => {
+                let end = text[i + 2..].find("*/").map_or(b.len(), |e| i + 2 + e + 2);
+                for o in &mut out[i..end] {
+                    if *o != b'\n' {
+                        *o = b' ';
+                    }
+                }
+                i = end;
+            }
+            _ => i += 1,
+        }
+    }
+    // Every byte of a comment becomes a space, so multi-byte characters are
+    // removed whole and the result stays valid UTF-8.
+    String::from_utf8(out).unwrap_or_else(|_| text.to_string())
+}
+
 /// Line-oriented `key = value` / `key: value` parser for TOML, INI and properties.
 pub fn parse_key_values(file: &str, text: &str, allow_colon: bool) -> Vec<ConfigEntry> {
     let mut out = vec![];
@@ -175,6 +223,22 @@ mod tests {
             &json[e[0].value_span.as_ref().unwrap().byte_range.clone()],
             "tok_123456"
         );
+    }
+
+    #[test]
+    fn json_comments_are_not_entries() {
+        let text = "{\n  // fake secrets: \"x\" here\n  \"url\": \"http://a//b\", /* c */ \"k\": \"v\"\n}\n";
+        let blank = blank_json_comments(text);
+        assert_eq!(blank.len(), text.len());
+        assert!(blank.contains("\"http://a//b\""));
+        assert!(!blank.contains("fake") && !blank.contains("/*"));
+        let src = crate::SourceFile::new("s.json", crate::FileKind::Json, text);
+        let keys: Vec<String> = crate::parse_file(&src)
+            .entries
+            .into_iter()
+            .map(|e| e.key)
+            .collect();
+        assert_eq!(keys, ["url", "k"]);
     }
 
     #[test]
