@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.3 (2026-12-03)
+
+- JSON files with comments (`.vscode/settings.json`, `tsconfig.json`) are
+  parsed with the comments ignored; comment text is no longer reported as a
+  weak credential.
+- Redaction replaces purely alphabetic secrets only as whole words, so a value
+  such as `secret` no longer turns "secrets" into "[REDACTED]s" in diffs and
+  messages. Secrets containing digits or symbols are still redacted everywhere.
+
 ## 0.1.2 (2026-12-03)
 
 - Fix a crash in the `.env` parser when a quoted value contains a backslash

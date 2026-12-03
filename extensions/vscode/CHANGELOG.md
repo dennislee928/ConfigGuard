@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Comments in JSON settings files are no longer reported as findings.
+- Bundles `configguard` 0.1.3 (cleaner redaction in fix previews).
+
 ## 0.1.2
 
 - New `configguard.exclude` setting: glob patterns (e.g. `fixtures/**`) to

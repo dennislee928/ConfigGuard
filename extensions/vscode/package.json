@@ -1,8 +1,8 @@
 {
   "name": "configguard",
   "displayName": "ConfigGuard",
-  "description": "Find, explain, fix and verify secrets in Docker Compose, Dockerfiles, .env and CI configuration \u2014 local-first, evidence-driven.",
-  "version": "0.1.2",
+  "description": "Find, explain, fix and verify secrets in Docker Compose, Dockerfiles, .env and CI configuration — local-first, evidence-driven.",
+  "version": "0.1.3",
   "publisher": "jest-test-team",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
@@ -73,19 +73,19 @@
       },
       {
         "command": "configguard.fixAll",
-        "title": "Fix all findings (preview first)\u2026",
+        "title": "Fix all findings (preview first)…",
         "category": "ConfigGuard",
         "icon": "$(wand)"
       },
       {
         "command": "configguard.groupBy",
-        "title": "Group findings by\u2026",
+        "title": "Group findings by…",
         "category": "ConfigGuard",
         "icon": "$(list-tree)"
       },
       {
         "command": "configguard.revealSecret",
-        "title": "Reveal a generated secret (time-limited)\u2026",
+        "title": "Reveal a generated secret (time-limited)…",
         "category": "ConfigGuard"
       },
       {
