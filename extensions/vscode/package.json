@@ -126,6 +126,14 @@
           ],
           "description": "Image intelligence mode."
         },
+        "configguard.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "markdownDescription": "Glob patterns, relative to the workspace folder, to leave out of analysis (same as `configguard scan --exclude`), e.g. `fixtures/**`. `.gitignore` and `.configguardignore` are always respected."
+        },
         "configguard.revealTimeoutSeconds": {
           "type": "number",
           "default": 20,

@@ -29,6 +29,7 @@ export function initializationOptions(): Record<string, unknown> {
   return {
     trusted: vscode.workspace.isTrusted,
     intelligence: vscode.workspace.isTrusted ? cfg.get<string>("intelligence", "local") : "local",
+    exclude: cfg.get<string[]>("exclude", []),
   };
 }
 

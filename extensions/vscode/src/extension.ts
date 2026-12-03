@@ -88,7 +88,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<{ clie
       void client?.sendNotification("workspace/didChangeConfiguration", { settings: { configguard: initializationOptions() } });
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("configguard.intelligence")) {
+      if (e.affectsConfiguration("configguard.intelligence") || e.affectsConfiguration("configguard.exclude")) {
         void client?.sendNotification("workspace/didChangeConfiguration", { settings: { configguard: initializationOptions() } });
       }
     }),

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use configguard_adapters::fs::{FsError, ReadOptions, SkipReason, read_workspace};
+use configguard_adapters::fs::{FsError, ReadOptions, SkipReason, is_excluded, read_workspace};
 use configguard_analysis::SecretGraph;
 use configguard_parser::project::{ResolvedProject, resolve_projects};
 use configguard_parser::{ParseError, ParsedFile, SourceFile, parse_file};
@@ -91,6 +91,10 @@ impl Workspace {
             match ws.files.iter_mut().find(|f| &f.path == rel) {
                 Some(f) => f.text = text.clone(),
                 None => {
+                    // An unsaved buffer must not bring back an excluded file.
+                    if is_excluded(path, &opts.exclude, rel) {
+                        continue;
+                    }
                     if let Some(kind) = configguard_parser::classify(rel) {
                         ws.files
                             .push(SourceFile::new(rel.clone(), kind, text.clone()));

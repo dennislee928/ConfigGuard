@@ -169,6 +169,15 @@ pub fn read_workspace(
     Ok(out)
 }
 
+/// Whether a workspace-relative path is excluded by `exclude` globs (or by
+/// the built-in exclusions), using the same rules as the walker.
+pub fn is_excluded(root: &Path, exclude: &[String], rel: &str) -> bool {
+    match build_overrides(root, exclude) {
+        Ok(o) => o.matched(root.join(rel), false).is_ignore(),
+        Err(_) => false,
+    }
+}
+
 fn build_overrides(
     root: &Path,
     exclude: &[String],
@@ -297,6 +306,15 @@ mod tests {
         let p = dir.join(rel);
         fs::create_dir_all(p.parent().unwrap()).unwrap();
         fs::write(p, content).unwrap();
+    }
+
+    #[test]
+    fn exclusion_check_matches_globs() {
+        let root = Path::new("/ws");
+        let ex = vec!["fixtures/**".to_string()];
+        assert!(is_excluded(root, &ex, "fixtures/a/compose.yaml"));
+        assert!(!is_excluded(root, &ex, "app/compose.yaml"));
+        assert!(!is_excluded(root, &[], "fixtures/a/compose.yaml"));
     }
 
     #[test]

@@ -1,0 +1,4 @@
+{
+  // This repository's test data is intentionally vulnerable (fake secrets).
+  "configguard.exclude": ["fixtures/**", "benchmarks/**"]
+}

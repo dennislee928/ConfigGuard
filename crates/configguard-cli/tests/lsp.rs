@@ -271,3 +271,38 @@ fn untrusted_workspace_is_read_only() {
             .contains("untrusted")
     );
 }
+
+#[test]
+fn exclude_setting_leaves_folders_out_of_analysis() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = workdir(tmp.path());
+    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/vulnerable/basic-compose");
+    copy_dir(&src, &dir.join("app"));
+    copy_dir(&src, &dir.join("test-data"));
+    let mut lsp = Lsp::start();
+    let folder = uri(&dir);
+    lsp.request("initialize", json!({"processId": null, "capabilities": {}, "workspaceFolders": [{"uri": folder, "name": "ws"}], "initializationOptions": {"trusted": true, "exclude": ["test-data/**"]}}));
+    lsp.send(json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
+    lsp.wait_notification("textDocument/publishDiagnostics", |p| {
+        !p["diagnostics"].as_array().unwrap().is_empty()
+    });
+    let findings = lsp.request("configguard/findings", json!(null));
+    let files: Vec<String> = findings["result"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|f| f["findings"].as_array().cloned().unwrap_or_default())
+        .map(|f| f["span"]["file"].as_str().unwrap_or_default().to_string())
+        .collect();
+    assert!(files.iter().any(|f| f.starts_with("app/")), "{files:?}");
+    assert!(
+        !files.iter().any(|f| f.starts_with("test-data/")),
+        "{files:?}"
+    );
+    // No diagnostics were published for the excluded folder either.
+    let published = serde_json::to_string(&lsp.log).unwrap();
+    assert!(
+        !published.contains("test-data/compose.yaml"),
+        "excluded file got diagnostics"
+    );
+}

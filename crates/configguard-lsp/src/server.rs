@@ -45,6 +45,10 @@ pub struct Settings {
     /// `local` (default) or `auto` image intelligence.
     #[serde(default)]
     pub intelligence: Option<String>,
+    /// Glob patterns (workspace-relative) to leave out of analysis, like
+    /// `configguard scan --exclude`.
+    #[serde(default)]
+    pub exclude: Vec<String>,
 }
 
 #[derive(Default)]
@@ -202,6 +206,7 @@ impl Backend {
                     },
                     ..Default::default()
                 },
+                exclude: settings.exclude.clone(),
                 ..Default::default()
             };
             let folder2 = folder.clone();
@@ -296,17 +301,23 @@ impl Backend {
     }
 
     async fn preview(&self, folder: PathBuf, ids: Option<Vec<String>>) -> Result<PreviewResult> {
-        let trusted = self.state.read().await.settings.trusted;
+        let (trusted, exclude) = {
+            let st = self.state.read().await;
+            (st.settings.trusted, st.settings.exclude.clone())
+        };
         if !trusted {
             return Err(rpc_err("remediation is disabled in untrusted workspaces"));
         }
         let ctx = self.context(true, false);
         let f2 = folder.clone();
-        let (ws, report) =
-            tokio::task::spawn_blocking(move || scan(&ctx, &f2, &LoadOptions::default()))
-                .await
-                .map_err(|e| rpc_err(e.to_string()))?
-                .map_err(|e| rpc_err(e.to_string()))?;
+        let opts = LoadOptions {
+            exclude,
+            ..Default::default()
+        };
+        let (ws, report) = tokio::task::spawn_blocking(move || scan(&ctx, &f2, &opts))
+            .await
+            .map_err(|e| rpc_err(e.to_string()))?
+            .map_err(|e| rpc_err(e.to_string()))?;
         let selected: Vec<Finding> = report
             .findings
             .iter()
