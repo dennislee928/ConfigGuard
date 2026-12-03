@@ -9,7 +9,9 @@
 | Consumer demo | `dennislee928/configguard-action-demo` shows ConfigGuard alerts in code scanning |
 | VS Code Marketplace | Published: `jest-test-team.configguard` 0.1.2 for all six platforms |
 | Homebrew | Published: `brew install dennislee928/tap/configguard` (tap `dennislee928/homebrew-tap`, 0.1.2) |
-| Open VSX, crates.io | Not yet published: set `OVSX_PAT`, `CARGO_REGISTRY_TOKEN` (and `VSCE_PAT`, `HOMEBREW_TAP_TOKEN`, `ACTION_MIRROR_TOKEN` for automation); the next tag then publishes everywhere |
+| Open VSX | Published: `jest-test-team.configguard` 0.1.2 for all six platforms (https://open-vsx.org/extension/jest-test-team/configguard) |
+| crates.io | Published: all 10 `configguard-*` crates at 0.1.2 (`cargo install configguard-cli`) |
+| Automation secrets | `OVSX_PAT`, `CARGO_REGISTRY_TOKEN` set; `VSCE_PAT`, `HOMEBREW_TAP_TOKEN`, `ACTION_MIRROR_TOKEN` not set, so those channels stay manual |
 
 One tag produces every artifact: CLI archives for 6 targets, `SHA256SUMS`,
 build-provenance attestations, 6 platform-specific VSIX files, crates,
