@@ -13,6 +13,25 @@
 | crates.io | Published: all 10 `configguard-*` crates at 0.1.3 (`cargo install configguard-cli`; the release workflow publishes automatically) |
 | Automation secrets | All set: `VSCE_PAT`, `OVSX_PAT`, `CARGO_REGISTRY_TOKEN`, `HOMEBREW_TAP_TOKEN`, `ACTION_MIRROR_TOKEN`; a `vX.Y.Z` tag publishes to every channel |
 
+## Plan verification (2026-12-03, v0.1.3)
+
+Every Definition of Done in the implementation plan was re-checked against v0.1.3:
+
+- fmt and clippy `-D warnings` clean; proptests for secret values and redaction pass.
+- The Compose resolver matches real `docker compose config` (differential test).
+- Terminal, JSON and SARIF snapshot tests pass.
+- Detection and holdout image benchmarks: precision and recall both 1.000.
+- Remediation: re-running a plan is a no-op, tampered files are refused, rollback works, and unsupported cases go to ManualReview.
+- Secret providers pass values via stdin only (unit tests). Live E2E against
+  `dennislee928/configguard-action-demo`: two secrets provisioned and confirmed
+  present, no plaintext left in the workspace, and both test secrets deleted.
+- Build check: a clean image passes; an image that copies `.env` fails with
+  `secret value found in layer:/app/.env`.
+- Runtime check against real Postgres and Redis: the new credential is accepted;
+  old, default and missing credentials are rejected (ADR-0005).
+- VS Code Electron integration test: diagnostics match the CLI and contain no secrets.
+- Release candidates `v0.1.0-rc.1` and `rc.2` were built as pre-releases before v0.1.0.
+
 One tag produces every artifact: CLI archives for 6 targets, `SHA256SUMS`,
 build-provenance attestations, 6 platform-specific VSIX files, crates,
 the Homebrew formula and the GitHub Action release.
