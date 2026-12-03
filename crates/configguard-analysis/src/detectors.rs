@@ -51,6 +51,7 @@ pub struct ServiceContract {
 struct FileInfo {
     kind: Option<FileKind>,
     ignored_by_vcs: bool,
+    tracked_by_vcs: Option<bool>,
     example: bool,
 }
 
@@ -77,6 +78,7 @@ pub fn detect(input: AnalysisInput<'_>) -> Vec<Finding> {
                     FileInfo {
                         kind: Some(f.kind),
                         ignored_by_vcs: f.ignored_by_vcs,
+                        tracked_by_vcs: f.tracked_by_vcs,
                         example: is_example_file(&f.path),
                     },
                 )
@@ -137,6 +139,15 @@ impl Ctx<'_> {
             .get(file)
             .map(|f| (f.ignored_by_vcs, f.example, f.kind))
             .unwrap_or((false, false, None))
+    }
+
+    /// How a file that is not git-ignored relates to git, for messages.
+    fn vcs_location(&self, file: &str) -> &'static str {
+        match self.files.get(file).and_then(|f| f.tracked_by_vcs) {
+            Some(true) => "a file committed to git",
+            Some(false) => "a file git does not ignore (`git add` would commit it)",
+            None => "a file that is not git-ignored",
+        }
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -241,8 +252,13 @@ impl Ctx<'_> {
         }
         let Some(value) = e.literal() else { return };
 
-        // Provider tokens, regardless of key name.
+        // Provider tokens, regardless of key name. A git-ignored file is the
+        // intended home for local secrets, so it is not reported as exposure.
         if let Some(tok) = match_token(value.expose()) {
+            if ignored_by_vcs {
+                return;
+            }
+            let where_ = self.vcs_location(&e.file);
             self.push(
                 &rules::PROVIDER_TOKEN,
                 e.span(),
@@ -250,7 +266,7 @@ impl Ctx<'_> {
                 Severity::Critical,
                 EvidenceStatus::StaticVerified,
                 format!(
-                    "`{}` contains a {} (format match: {}).",
+                    "`{}` in {where_} contains a {} (format match: {}).",
                     e.key, tok.description, tok.id
                 ),
                 vec![
@@ -392,7 +408,7 @@ impl Ctx<'_> {
                 services,
                 fix,
             );
-        } else if !local_dotenv
+        } else if !ignored_by_vcs
             && !matches!(
                 e.context,
                 EntryContext::DockerfileArg { .. } | EntryContext::DockerfileEnv { .. }
@@ -404,11 +420,7 @@ impl Ctx<'_> {
             } else {
                 &rules::HARDCODED
             };
-            let where_ = if ignored_by_vcs {
-                "an untracked file"
-            } else {
-                "a version-controlled file"
-            };
+            let where_ = self.vcs_location(&e.file);
             self.push(
                 rule,
                 e.span(),
@@ -594,6 +606,8 @@ impl Ctx<'_> {
                 .collect();
             all.sort_by(|a, b| (&a.1.file, a.1.line).cmp(&(&b.1.file, b.1.line)));
             all.dedup_by(|a, b| a.1 == b.1);
+            // Copies inside git-ignored files are local secrets, not exposure.
+            all.retain(|(_, span)| !self.info(&span.file).0);
             for (name, span) in all.into_iter().skip(1) {
                 self.push(
                     &rules::REUSED,

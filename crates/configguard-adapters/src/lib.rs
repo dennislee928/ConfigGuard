@@ -5,6 +5,7 @@
 pub mod cache;
 pub mod docker;
 pub mod fs;
+pub mod git_index;
 pub mod image;
 pub mod layers;
 pub mod net;

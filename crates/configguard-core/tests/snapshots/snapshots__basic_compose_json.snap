@@ -31,7 +31,7 @@ expression: v
         }
       ],
       "id": "CG-CRED-001-ca545288",
-      "message": "`API_TOKEN` (token) is hardcoded in a version-controlled file.",
+      "message": "`API_TOKEN` (token) is hardcoded in a file committed to git.",
       "recommendation": "Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value.",
       "remediation": "manual_review",
       "rule_id": "CG-CRED-001",

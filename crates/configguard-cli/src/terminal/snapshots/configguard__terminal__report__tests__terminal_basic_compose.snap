@@ -6,7 +6,7 @@ ConfigGuard <version> · scanned 3 file(s)
 
 ── .env
  HIGH      CG-CRED-001  .env:2:11  API_TOKEN
-    Hardcoded credential — `API_TOKEN` (token) is hardcoded in a version-controlled file.
+    Hardcoded credential — `API_TOKEN` (token) is hardcoded in a file committed to git.
     services: backend · confirmed (static_verified) · manual review
     evidence: literal credential `API_TOKEN` at .env:2:11
     fix: Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value.

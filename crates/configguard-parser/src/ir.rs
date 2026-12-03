@@ -49,6 +49,9 @@ pub struct SourceFile {
     pub text: String,
     /// True when the file is excluded from version control (e.g. a gitignored `.env`).
     pub ignored_by_vcs: bool,
+    /// Whether git tracks the file: `Some(true)` committed or staged,
+    /// `Some(false)` untracked, `None` unknown (not a git work tree).
+    pub tracked_by_vcs: Option<bool>,
 }
 
 impl SourceFile {
@@ -58,6 +61,7 @@ impl SourceFile {
             kind,
             text: text.into(),
             ignored_by_vcs: false,
+            tracked_by_vcs: None,
         }
     }
 }

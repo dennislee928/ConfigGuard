@@ -40,6 +40,8 @@ struct Builder<'a> {
     dotenv_sets: BTreeMap<String, BTreeMap<String, (String, Vec<String>)>>,
     generated: BTreeSet<String>,
     unsupported: Vec<(String, String)>,
+    /// file → id of the `EnsureGitignore` action already planned for it.
+    gitignored: BTreeMap<String, String>,
     counter: usize,
 }
 
@@ -68,6 +70,81 @@ impl<'a> Builder<'a> {
     fn next_id(&mut self, prefix: &str) -> String {
         self.counter += 1;
         format!("{prefix}-{:03}", self.counter)
+    }
+
+    /// Whether git tracks `file`: `Some(true)` committed, `Some(false)`
+    /// untracked, `None` unknown.
+    fn tracked(&self, file: &str) -> Option<bool> {
+        self.file(file).and_then(|f| f.tracked_by_vcs)
+    }
+
+    /// A file whose job is to hold secrets, so keeping it out of git is the
+    /// fix: any dotenv file, or plain config (INI, TOML, properties, YAML,
+    /// JSON) that git does not track yet. Tracked application config and
+    /// Compose, Dockerfile or CI files are never dropped from git automatically.
+    fn is_secret_file(&self, file: &str) -> bool {
+        let Some(src) = self.file(file) else {
+            return false;
+        };
+        if src.ignored_by_vcs {
+            return false;
+        }
+        match src.kind {
+            FileKind::DotEnv => true,
+            FileKind::Ini
+            | FileKind::Toml
+            | FileKind::Properties
+            | FileKind::Yaml
+            | FileKind::Json => src.tracked_by_vcs == Some(false),
+            _ => false,
+        }
+    }
+
+    /// Plan "add `file` to .gitignore" (automatic) for finding `f`, plus a
+    /// manual untrack step when git already tracks the file.
+    fn ensure_ignored(&mut self, f: Option<&Finding>, file: &str) {
+        if let Some(id) = self.gitignored.get(file).cloned() {
+            if let Some(f) = f
+                && let Some(a) = self.actions.iter_mut().find(|a| a.id == id)
+                && !a.findings.contains(&f.id.0)
+            {
+                a.findings.push(f.id.0.clone());
+            }
+            return;
+        }
+        let id = self.next_id("gitignore");
+        self.gitignored.insert(file.to_string(), id.clone());
+        self.actions.push(Action {
+            id,
+            kind: ActionKind::EnsureGitignore {
+                file: ".gitignore".into(),
+                entry: format!("/{file}"),
+            },
+            depends_on: vec![],
+            findings: f.map(|f| vec![f.id.0.clone()]).unwrap_or_default(),
+            summary: format!("ignore `{file}` in git"),
+        });
+        let exists = self.file(file).is_some();
+        let untrack = match self.tracked(file) {
+            _ if !exists => None,
+            Some(true) => Some(format!(
+                "`{file}` is committed to git: run `git rm --cached {file}` and treat its old values as exposed."
+            )),
+            Some(false) => None,
+            None => Some(format!(
+                "If `{file}` was ever committed, run `git rm --cached {file}` and treat its old values as exposed."
+            )),
+        };
+        if let Some(description) = untrack {
+            let id = self.next_id("manual");
+            self.actions.push(Action {
+                id,
+                kind: ActionKind::ManualStep { description },
+                depends_on: vec![],
+                findings: vec![],
+                summary: format!("untrack `{file}` if it was committed"),
+            });
+        }
     }
 
     fn manual(&mut self, f: &Finding, description: String) {
@@ -224,7 +301,25 @@ impl<'a> Builder<'a> {
         match strategy {
             Strategy::Generate | Strategy::Relocate => {}
             Strategy::Reissue => {
-                return self.manual(f, format!("Revoke `{}` at its provider, issue a new credential and store it outside the repository; purge it from git history.", f.subject));
+                let file = f.span.file.clone();
+                if self.is_secret_file(&file) {
+                    self.ensure_ignored(Some(f), &file);
+                }
+                let text = match self.tracked(&file) {
+                    Some(true) => format!(
+                        "Revoke `{}` at its provider, issue a new credential and store it outside the repository; purge it from git history.",
+                        f.subject
+                    ),
+                    Some(false) => format!(
+                        "`{}` was never committed to git. Rotate it at its provider only if the file was shared some other way.",
+                        f.subject
+                    ),
+                    None => format!(
+                        "Revoke `{}` at its provider and issue a new credential if the file was ever committed or shared; if it was committed, purge it from git history.",
+                        f.subject
+                    ),
+                };
+                return self.manual(f, text);
             }
             Strategy::Rekey => {
                 return self.manual(f, format!("`{}` is an encryption key: generate a new key, re-encrypt existing data, then retire the old key.", f.subject));
@@ -301,6 +396,10 @@ impl<'a> Builder<'a> {
                     ),
                 );
             }
+            _ if self.is_secret_file(&entry.file) => {
+                let file = entry.file.clone();
+                self.ensure_ignored(Some(f), &file);
+            }
             _ => {
                 self.unsupported.push((
                     f.id.0.clone(),
@@ -321,6 +420,10 @@ impl<'a> Builder<'a> {
     fn plan_dotenv_value(&mut self, f: &Finding, entry: &ConfigEntry, generate: bool) {
         if generate {
             self.secret(f, &entry.file, &entry.key, entry.raw.as_ref(), true);
+        } else if self.is_secret_file(&entry.file) {
+            // The value already lives where it belongs; keep the file out of git.
+            let file = entry.file.clone();
+            self.ensure_ignored(Some(f), &file);
         } else {
             self.unsupported.push((
                 f.id.0.clone(),
@@ -735,31 +838,8 @@ impl<'a> Builder<'a> {
                     .push((e, ids_append));
             }
             // Keep the dotenv file out of version control.
-            let tracked = self.file(dotenv).is_none_or(|f| !f.ignored_by_vcs);
-            if tracked {
-                let id = self.next_id("gitignore");
-                self.actions.push(Action {
-                    id,
-                    kind: ActionKind::EnsureGitignore {
-                        file: ".gitignore".into(),
-                        entry: format!("/{dotenv}"),
-                    },
-                    depends_on: vec![],
-                    findings: vec![],
-                    summary: format!("ignore `{dotenv}` in git"),
-                });
-                if self.file(dotenv).is_some() {
-                    let id = self.next_id("manual");
-                    self.actions.push(Action {
-                        id,
-                        kind: ActionKind::ManualStep {
-                            description: format!("If `{dotenv}` was ever committed, run `git rm --cached {dotenv}` and treat its old values as exposed."),
-                        },
-                        depends_on: vec![],
-                        findings: vec![],
-                        summary: format!("untrack `{dotenv}` if it was committed"),
-                    });
-                }
+            if self.file(dotenv).is_none_or(|f| !f.ignored_by_vcs) {
+                self.ensure_ignored(None, dotenv);
             }
         }
 
@@ -864,6 +944,7 @@ pub fn build_plan(input: PlanInput<'_>, target: Target) -> Plan {
         dotenv_sets: BTreeMap::new(),
         generated: BTreeSet::new(),
         unsupported: vec![],
+        gitignored: BTreeMap::new(),
         counter: 0,
     };
     // Deterministic order: fallbacks and literals before connection strings so URLs can reuse names.

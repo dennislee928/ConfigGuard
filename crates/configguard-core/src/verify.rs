@@ -135,6 +135,13 @@ fn static_level(
                 .iter()
                 .filter_map(|r| r.rsplit_once('#').map(|(f, _)| f.to_string()))
                 .filter(|f| f != "ci")
+                // Files the plan puts in .gitignore must be ignored afterwards too.
+                .chain(p.actions.iter().filter_map(|a| match &a.kind {
+                    ActionKind::EnsureGitignore { entry, .. } => {
+                        Some(entry.trim_start_matches('/').to_string())
+                    }
+                    _ => None,
+                }))
                 .collect()
         })
         .unwrap_or_default();

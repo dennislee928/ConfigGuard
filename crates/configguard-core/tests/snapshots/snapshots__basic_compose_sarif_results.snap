@@ -22,7 +22,7 @@ expression: "v[\"runs\"][0][\"results\"]"
       }
     ],
     "message": {
-      "text": "`API_TOKEN` (token) is hardcoded in a version-controlled file. Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value."
+      "text": "`API_TOKEN` (token) is hardcoded in a file committed to git. Move the value to a secret store (Compose secrets, an untracked .env, or the CI secret store), reference it by name, and rotate the exposed value."
     },
     "partialFingerprints": {
       "configguard/v1": "CG-CRED-001-ca545288"

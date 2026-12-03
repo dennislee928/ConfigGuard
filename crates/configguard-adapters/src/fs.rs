@@ -104,6 +104,7 @@ pub fn read_workspace(
         let rel = rel_path(&base, &canonical);
         let kind = classify(&rel).unwrap_or(FileKind::Yaml);
         load_one(&base, &canonical, &rel, kind, false, opts, &mut out);
+        mark_tracked(&base, &mut out);
         return Ok(out);
     }
 
@@ -165,8 +166,20 @@ pub fn read_workspace(
             );
         }
     }
+    mark_tracked(&canonical, &mut out);
     out.files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(out)
+}
+
+/// Record whether git tracks each loaded file (read from `.git/index`, no
+/// `git` process). Left as `None` outside a git work tree.
+fn mark_tracked(root: &Path, out: &mut WorkspaceFiles) {
+    let Some(tracked) = crate::git_index::tracked_files(root) else {
+        return;
+    };
+    for f in &mut out.files {
+        f.tracked_by_vcs = Some(tracked.contains(&f.path));
+    }
 }
 
 /// Whether a workspace-relative path is excluded by `exclude` globs (or by
@@ -228,6 +241,7 @@ fn load_one(
             kind,
             text,
             ignored_by_vcs,
+            tracked_by_vcs: None,
         }),
         Err(reason) => {
             tracing::debug!(file = rel, ?reason, "skipping file");

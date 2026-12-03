@@ -261,3 +261,110 @@ fn fix_and_verify_agree_and_manual_only_plans_change_nothing() {
     assert!(!vout.contains("no remediation plan"), "{vout}");
     assert_eq!(v.status.code(), Some(0), "{vout}");
 }
+
+/// Findings of `scan -f json` as (file, rule, message).
+fn json_findings(dir: &str) -> Vec<(String, String, String)> {
+    let out = run(&["scan", dir, "-f", "json", "--fail-on", "never"]);
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    v["findings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["span"]["file"].as_str().unwrap().to_string(),
+                f["rule_id"].as_str().unwrap_or_default().to_string(),
+                f["message"].as_str().unwrap_or_default().to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn gitignored_secrets_are_not_risks_and_untracked_secret_files_get_ignored() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().canonicalize().unwrap();
+    let git = |args: &[&str]| {
+        Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(args)
+            .current_dir(&dir)
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .output()
+            .is_ok_and(|o| o.status.success())
+    };
+    if !git(&["init", "-q"]) {
+        return; // git is not installed
+    }
+    // Built at runtime so no token-shaped literal is committed.
+    let token = format!("github_pat_{}", &"0Ab1Cd2Ef3".repeat(9)[..82]);
+    let w = |name: &str, text: String| std::fs::write(dir.join(name), text).unwrap();
+    w(".gitignore", "/local.env\n".into());
+    w("local.env", format!("GH_TOKEN={token}\n"));
+    w("x.env", format!("API_TOKEN={token}\n"));
+    w("creds.conf", format!("[auth]\ntoken = {token}\n"));
+    w("tracked.conf", format!("[auth]\ntoken = {token}\n"));
+    assert!(git(&["add", ".gitignore", "tracked.conf"]));
+    assert!(git(&["commit", "-q", "-m", "init"]));
+    let d = dir.to_str().unwrap();
+
+    let found = json_findings(d);
+    let files: Vec<&str> = found.iter().map(|f| f.0.as_str()).collect();
+    assert!(
+        !files.contains(&"local.env"),
+        "ignored file reported: {found:?}"
+    );
+    for f in ["x.env", "creds.conf", "tracked.conf"] {
+        assert!(files.contains(&f), "{f} missing: {found:?}");
+    }
+    let msg = |file: &str| {
+        found
+            .iter()
+            .filter(|f| f.0 == file)
+            .map(|f| f.2.clone())
+            .collect::<Vec<_>>()
+            .join(" | ")
+    };
+    assert!(
+        msg("x.env").contains("git does not ignore"),
+        "{}",
+        msg("x.env")
+    );
+    assert!(
+        msg("tracked.conf").contains("committed to git"),
+        "{}",
+        msg("tracked.conf")
+    );
+
+    let out = run(&["fix", d, "--yes"]);
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(out.status.code(), Some(0), "{stdout}");
+    assert!(stdout.contains("applied plan"), "{stdout}");
+    assert!(
+        !stdout.contains("Nothing can be fixed automatically"),
+        "{stdout}"
+    );
+    // Never-committed files need no history purge.
+    assert!(stdout.contains("never committed"), "{stdout}");
+    assert!(stdout.contains("static verification passed"), "{stdout}");
+    let gi = std::fs::read_to_string(dir.join(".gitignore")).unwrap();
+    assert!(gi.contains("/x.env") && gi.contains("/creds.conf"), "{gi}");
+    assert!(
+        !gi.contains("tracked.conf"),
+        "tracked config must stay in git: {gi}"
+    );
+
+    let v = run(&["verify", d, "--level", "static"]);
+    assert_eq!(
+        v.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&v.stdout)
+    );
+
+    // Only the committed file is still reported; it needs rotation by hand.
+    let left: Vec<String> = json_findings(d).into_iter().map(|f| f.0).collect();
+    assert!(left.iter().all(|f| f == "tracked.conf"), "{left:?}");
+    assert!(!left.is_empty());
+}
