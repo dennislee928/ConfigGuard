@@ -1,16 +1,16 @@
 # Releasing ConfigGuard
 
-## Status (v0.1.2, 2026-12-03)
+## Status (v0.1.3, 2026-12-03)
 
 | Channel | State |
 |---|---|
-| GitHub Release `v0.1.2` | Published: 6 archives, `SHA256SUMS`, attestations, 6 VSIX files |
-| `dennislee928/configguard-action` | Published on the GitHub Marketplace: https://github.com/marketplace/actions/configguard-secret-scan (`v0.1.2`, `v1`; the mirrored action pins CLI `v0.1.2`) |
+| GitHub Release `v0.1.3` | Published: 6 archives, `SHA256SUMS`, attestations, 6 VSIX files |
+| `dennislee928/configguard-action` | Published on the GitHub Marketplace: https://github.com/marketplace/actions/configguard-secret-scan (`v0.1.3`, `v1`; the mirrored action pins CLI `v0.1.3`) |
 | Consumer demo | `dennislee928/configguard-action-demo` shows ConfigGuard alerts in code scanning |
-| VS Code Marketplace | Published: `jest-test-team.configguard` 0.1.2 for all six platforms |
-| Homebrew | Published: `brew install dennislee928/tap/configguard` (tap `dennislee928/homebrew-tap`, 0.1.2) |
-| Open VSX | Published: `jest-test-team.configguard` 0.1.2 for all six platforms (https://open-vsx.org/extension/jest-test-team/configguard) |
-| crates.io | Published: all 10 `configguard-*` crates at 0.1.2 (`cargo install configguard-cli`) |
+| VS Code Marketplace | `jest-test-team.configguard` 0.1.2 live; 0.1.3 VSIX files ready to upload (⋯ → Update) |
+| Homebrew | Published: `brew install dennislee928/tap/configguard` (tap `dennislee928/homebrew-tap`, 0.1.3) |
+| Open VSX | 0.1.2 and 0.1.3 uploaded for all six platforms (release workflow publishes automatically); not yet listed by the registry |
+| crates.io | Published: all 10 `configguard-*` crates at 0.1.3 (`cargo install configguard-cli`; the release workflow publishes automatically) |
 | Automation secrets | `OVSX_PAT`, `CARGO_REGISTRY_TOKEN` set; `VSCE_PAT`, `HOMEBREW_TAP_TOKEN`, `ACTION_MIRROR_TOKEN` not set, so those channels stay manual |
 
 One tag produces every artifact: CLI archives for 6 targets, `SHA256SUMS`,
