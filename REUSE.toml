@@ -1,0 +1,9 @@
+version = 1
+
+# First-party ConfigGuard files. Snapshot, fixture, and generated files are
+# covered here so license metadata does not change scanner output.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Pei-Chen Lee"
+SPDX-License-Identifier = "Apache-2.0"
