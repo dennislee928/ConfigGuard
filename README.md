@@ -12,6 +12,8 @@ and proves the fix worked.
 [![GitHub Marketplace](https://img.shields.io/badge/GitHub%20Marketplace-configguard--action-blue)](https://github.com/marketplace/actions/configguard-secret-scan)
 [![Release](https://img.shields.io/github/v/release/dennislee928/ConfigGuard)](https://github.com/dennislee928/ConfigGuard/releases/latest)
 [![CI](https://github.com/dennislee928/ConfigGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/dennislee928/ConfigGuard/actions/workflows/ci.yml)
+[![configguard-cli dependencies](https://deps.rs/crate/configguard-cli/latest/status.svg)](https://deps.rs/crate/configguard-cli)
+[![configguard-core dependencies](https://deps.rs/crate/configguard-core/latest/status.svg)](https://deps.rs/crate/configguard-core)
 
 ## What it finds
 
